@@ -4,7 +4,7 @@ import { X, ShieldCheck, RotateCw, Smartphone, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
 import { sounds } from '../lib/sounds';
-import { initializeBilling, makePurchase, PLAY_PREMIUM_FALLBACK_PRICE, PLAY_PREMIUM_PRODUCT_ID } from '../services/billing';
+import { explainPlayBillingError, initializeBilling, makePurchase, PLAY_PREMIUM_FALLBACK_PRICE, PLAY_PREMIUM_PRODUCT_ID } from '../services/billing';
 import { activatePaidSubscription, restoreOwnedPurchases } from '../lib/activateSubscription';
 import { usePlayPrice } from '../hooks/usePlayPrice';
 
@@ -107,13 +107,13 @@ export default function PremiumUpgradeModal({
           }
         },
         (message) => {
-          toast.error((isRtl ? 'خطأ Google Play: ' : 'Google Play error: ') + message);
+          toast.error(message || (isRtl ? 'خطأ Google Play.' : 'Google Play error.'));
           setProcessing(false);
         }
       );
-      await makePurchase(PLAY_PREMIUM_PRODUCT_ID);
+      await makePurchase(PLAY_PREMIUM_PRODUCT_ID, isRtl);
     } catch (err: any) {
-      toast.error(err?.message || (isRtl ? 'تعذر بدء عملية الشراء' : 'Could not start the purchase'));
+      toast.error(explainPlayBillingError(err, isRtl) || (isRtl ? 'تعذر بدء عملية الشراء' : 'Could not start the purchase'));
     } finally {
       // The approved purchase arrives later through the billing callback; a cancelled or pending one never does.
       setProcessing(false);

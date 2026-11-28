@@ -4,6 +4,8 @@
  * Activation is always verified by our server against the Google Play Developer API.
  */
 
+import { Capacitor } from '@capacitor/core';
+
 export interface DigitalProduct {
   id: string;
   name: string;
@@ -51,19 +53,97 @@ type PurchaseHandler = (tx: ProcessedTransaction) => void | Promise<void>;
 let currentHandlers: { onPurchaseSuccess: PurchaseHandler; onError: (message: string) => void } | null = null;
 /** Shared boot so renew never races ahead of Play product loading. */
 let bootPromise: Promise<void> | null = null;
+/** True while the merchant explicitly started buy/restore — transient Play retries stay quiet otherwise. */
+let userBillingIntent = false;
+/** Last Play billing fault (for clearer makePurchase timeouts). */
+let lastPlayFault: string | null = null;
+let listenersAttached = false;
 
-/**
- * Checks if the application is running inside a native hybrid mobile container (Capacitor/Cordova)
- */
-export function isMobileDevice(): boolean {
-  return typeof window !== 'undefined' &&
-         (!!(window as any).cordova || !!(window as any).Capacitor?.isNative);
+/** Marks an intentional purchase/restore so Play errors surface to the UI. */
+export function setBillingUserIntent(active: boolean): void {
+  userBillingIntent = active;
 }
 
-function productNotReadyMessage(productId: string): string {
+/** True inside the Capacitor/Cordova Android shell (not the browser PWA). */
+export function isMobileDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    if (Capacitor.isNativePlatform()) return true;
+  } catch { /* Capacitor unavailable */ }
+  return !!(window as any).cordova;
+}
+
+function rawBillingText(error: unknown): string {
+  if (error == null) return '';
+  if (typeof error === 'string') return error;
+  const e = error as { message?: string; code?: string | number; text?: string };
+  return [e.message, e.text, e.code != null ? String(e.code) : ''].filter(Boolean).join(' ');
+}
+
+/** Soft product-query retries from cordova-plugin-purchase — not actionable toasts. */
+export function isTransientPlayBillingError(error: unknown): boolean {
+  const text = rawBillingText(error);
+  if (/retrying later/i.test(text)) return true;
+  if (/Loading product info failed/i.test(text) && /BILLING_UNAVAILABLE/i.test(text)) return true;
+  return false;
+}
+
+/**
+ * Turns raw Play / plugin faults into a short merchant-facing message.
+ * Does not invent a successful purchase path — BILLING_UNAVAILABLE stays a device/Play setup issue.
+ */
+export function explainPlayBillingError(error: unknown, isRtl = true): string {
+  const text = rawBillingText(error);
+  const upper = text.toUpperCase();
+
+  if (/USER_CANCELED|USER_CANCELLED|BILLING_RESPONSE_RESULT_USER_CANCELED/.test(upper) || /user cancelled|user canceled/i.test(text)) {
+    return isRtl ? 'ألغيت عملية الدفع.' : 'The payment was cancelled.';
+  }
+  if (/BILLING_UNAVAILABLE|BILLING_RESPONSE_RESULT_BILLING_UNAVAILABLE/.test(upper)) {
+    return isRtl
+      ? 'فوترة Google Play غير متاحة على هذا الجهاز. ثبّت مستودعي من متجر Play (وليس ملفاً خارجياً)، وتأكد أن خدمات Google Play تعمل وأن حساب Google جاهز للدفع، ثم أعد المحاولة.'
+      : 'Google Play Billing is unavailable on this device. Install Mostawdaee from the Play Store (not a sideloaded APK), ensure Google Play services work and the Google account can pay, then try again.';
+  }
+  if (/ITEM_UNAVAILABLE|PRODUCT_NOT_AVAILABLE|SKU_NOT_FOUND|BILLING_RESPONSE_RESULT_ITEM_UNAVAILABLE/.test(upper)) {
+    return isRtl
+      ? `منتج الاشتراك (${PLAY_PREMIUM_PRODUCT_ID}) غير متاح لهذا الحساب أو غير منشور في Play Console لهذه الحزمة.`
+      : `Subscription product (${PLAY_PREMIUM_PRODUCT_ID}) is unavailable for this account or is not published in Play Console for this package.`;
+  }
+  if (/SERVICE_UNAVAILABLE|SERVICE_DISCONNECTED|SERVICE_TIMEOUT|NETWORK|TIMEOUT|UNAVAILABLE/i.test(upper) && /BILLING|PLAY|PURCHASE/i.test(upper)) {
+    return isRtl
+      ? 'تعذّر الاتصال بخدمات Google Play. تحقق من الإنترنت وأعد المحاولة بعد لحظات.'
+      : 'Could not reach Google Play services. Check the connection and try again in a moment.';
+  }
+  if (/ITEM_ALREADY_OWNED|ALREADY_OWNED/.test(upper)) {
+    return isRtl
+      ? 'هذا الاشتراك مفعّل على حساب Google لهذا الجهاز. استخدم «استعادة المشتريات» لربطه بحساب مستودعي.'
+      : 'This subscription is already owned on this Google account. Use Restore purchases to link it to Mostawdaee.';
+  }
+  if (/DEVELOPER_ERROR|BILLING_RESPONSE_RESULT_DEVELOPER_ERROR/.test(upper)) {
+    return isRtl
+      ? 'إعداد الفوترة في التطبيق أو Play Console غير مكتمل (توقيع/حزمة/معرف المنتج).'
+      : 'Billing setup in the app or Play Console is incomplete (signing, package, or product id).';
+  }
+
+  const trimmed = text.trim();
+  if (!trimmed) {
+    return isRtl ? 'حدث خطأ في نظام فوترة Google Play.' : 'A Google Play Billing error occurred.';
+  }
+  // Keep plugin detail but strip noisy "retrying later" tails for the toast.
+  return trimmed.replace(/\s*[—\-–]?\s*retrying later\.?/i, '').trim() || trimmed;
+}
+
+function productNotReadyMessage(productId: string, isRtl = true): string {
+  const fault = lastPlayFault ? ` ${lastPlayFault}` : '';
+  if (isRtl) {
+    return (
+      `تعذّر تحميل منتج الاشتراك (${productId}) من Google Play.${fault} `
+      + 'ثبّت التطبيق من متجر Play (وليس ملفاً خارجياً)، وتأكد أن الاشتراك منشور ونشط في Play Console للحزمة com.mostawdaee.app.'
+    );
+  }
   return (
-    `تعذّر تحميل منتج الاشتراك (${productId}) من Google Play. `
-    + 'ثبّت التطبيق من متجر Play (وليس ملفاً خارجياً)، وتأكد أن الاشتراك منشور ونشط في Play Console لهذا الحزمة com.mostawdaee.app.'
+    `Could not load subscription product (${productId}) from Google Play.${fault} `
+    + 'Install the app from the Play Store (not a sideloaded file) and ensure the subscription is active in Play Console for com.mostawdaee.app.'
   );
 }
 
@@ -89,7 +169,67 @@ async function waitForOffer(store: any, Platform: any, productId: string, timeou
     await new Promise((r) => setTimeout(r, 250));
     try { await store.update?.(); } catch { /* ignore transient update errors while waiting */ }
   }
-  throw new Error(productNotReadyMessage(productId));
+  throw new Error(productNotReadyMessage(productId, true));
+}
+
+function attachStoreListeners(store: any, ProductType: any, Platform: any): void {
+  if (listenersAttached) return;
+  listenersAttached = true;
+
+  store.register(PLAY_STORE_PRODUCTS.map((p) => ({
+    id: p.id,
+    type: p.type === 'subscription' ? ProductType.PAID_SUBSCRIPTION : ProductType.CONSUMABLE,
+    platform: Platform.GOOGLE_PLAY,
+  })));
+
+  store.when()
+    .approved(async (transaction: any) => {
+      console.log('[Google Play Billing] Purchase approved by Google Play');
+
+      const productId = transaction.products?.[0]?.id || transaction.productId;
+      const matchingProduct = PLAY_STORE_PRODUCTS.find((p) => p.id === productId);
+      if (!matchingProduct) {
+        console.warn(`[Google Play Billing] Product ${productId} is not in our catalog; ignoring.`);
+        return;
+      }
+
+      const purchaseToken: string =
+        transaction.nativePurchase?.purchaseToken ||
+        transaction.purchaseToken ||
+        transaction.token ||
+        '';
+      if (!purchaseToken) {
+        currentHandlers?.onError(explainPlayBillingError('Google Play لم يُرجع رمز الشراء', true));
+        return;
+      }
+
+      const processedTx: ProcessedTransaction = {
+        productId,
+        transactionId: transaction.transactionId || '',
+        purchaseToken,
+        currency: matchingProduct.currency,
+        amount: matchingProduct.amount,
+        type: matchingProduct.type,
+        date: Date.now(),
+      };
+
+      try {
+        await currentHandlers?.onPurchaseSuccess(processedTx);
+        // Acknowledge only after our server verified + granted access.
+        await transaction.finish();
+      } catch (err) {
+        console.warn('[Google Play Billing] Activation failed; purchase left pending for retry.', err);
+      }
+    });
+
+  store.error((err: any) => {
+    const explained = explainPlayBillingError(err, true);
+    lastPlayFault = explained;
+    console.error('[Google Play Billing] Error from official billing system:', err);
+    // Soft product-query retries must not spam toasts; makePurchase timeout explains the final fault.
+    if (isTransientPlayBillingError(err)) return;
+    currentHandlers?.onError(explained);
+  });
 }
 
 /**
@@ -107,8 +247,13 @@ export function initializeBilling(
   bootPromise = (async () => {
     const CdvPurchase = (window as any).CdvPurchase;
     if (!CdvPurchase) {
-      console.info('[Google Play Billing] Not running in the Android app; billing is unavailable.');
-      return;
+      if (!isMobileDevice()) {
+        console.info('[Google Play Billing] Not running in the Android app; billing is unavailable.');
+        return;
+      }
+      throw new Error(
+        'مكتبة Google Play Billing غير محمّلة في هذا البناء. ثبّت مستودعي من متجر Play أو أعد تثبيت النسخة الرسمية.'
+      );
     }
 
     const { store, ProductType, Platform } = CdvPurchase;
@@ -117,101 +262,68 @@ export function initializeBilling(
     }
 
     console.log('[Google Play Billing] Registering digital products for Google Play Billing...');
-    store.register(PLAY_STORE_PRODUCTS.map((p) => ({
-      id: p.id,
-      type: p.type === 'subscription' ? ProductType.PAID_SUBSCRIPTION : ProductType.CONSUMABLE,
-      platform: Platform.GOOGLE_PLAY,
-    })));
-
-    store.when()
-      .approved(async (transaction: any) => {
-        console.log('[Google Play Billing] Purchase approved by Google Play');
-
-        const productId = transaction.products?.[0]?.id || transaction.productId;
-        const matchingProduct = PLAY_STORE_PRODUCTS.find((p) => p.id === productId);
-        if (!matchingProduct) {
-          console.warn(`[Google Play Billing] Product ${productId} is not in our catalog; ignoring.`);
-          return;
-        }
-
-        const purchaseToken: string =
-          transaction.nativePurchase?.purchaseToken ||
-          transaction.purchaseToken ||
-          transaction.token ||
-          '';
-        if (!purchaseToken) {
-          currentHandlers?.onError('Google Play لم يُرجع رمز الشراء');
-          return;
-        }
-
-        const processedTx: ProcessedTransaction = {
-          productId,
-          transactionId: transaction.transactionId || '',
-          purchaseToken,
-          currency: matchingProduct.currency,
-          amount: matchingProduct.amount,
-          type: matchingProduct.type,
-          date: Date.now(),
-        };
-
-        try {
-          await currentHandlers?.onPurchaseSuccess(processedTx);
-          // Acknowledge only after our server verified + granted access.
-          await transaction.finish();
-        } catch (err) {
-          console.warn('[Google Play Billing] Activation failed; purchase left pending for retry.', err);
-        }
-      });
-
-    store.error((err: any) => {
-      console.error('[Google Play Billing] Error from official billing system:', err);
-      currentHandlers?.onError(err.message || 'حدث خطأ في نظام الفوترة');
-    });
+    attachStoreListeners(store, ProductType, Platform);
 
     const initErrors = await store.initialize([Platform.GOOGLE_PLAY]);
     if (Array.isArray(initErrors) && initErrors.length > 0) {
       const first = initErrors[0];
-      const message = first?.message || 'تعذّرت تهيئة Google Play Billing';
-      currentHandlers?.onError(message);
-      throw new Error(message);
+      throw new Error(explainPlayBillingError(first, true));
     }
     await waitForStoreReady(store);
+    try { await store.update?.(); } catch { /* product query may still be warming up */ }
     console.log('[Google Play Billing] Store ready.');
   })().catch((error: any) => {
     // Allow a later renew attempt to reboot after a failed first init.
     bootPromise = null;
-    const message = error?.message || 'فشل تهيئة الدفع';
-    currentHandlers?.onError(message);
-    throw error;
+    const message = explainPlayBillingError(error, true);
+    lastPlayFault = message;
+    // Single notify — callers that await catch may also toast; prefer handler when user intent is on.
+    if (userBillingIntent) currentHandlers?.onError(message);
+    else console.warn('[Google Play Billing] Init failed:', message);
+    throw Object.assign(error instanceof Error ? error : new Error(message), { message });
   });
 
   return bootPromise;
 }
 
 /** Opens Google's native payment sheet. Purchases only exist in the Android app. */
-export async function makePurchase(productId: string): Promise<boolean> {
+export async function makePurchase(productId: string, isRtl = true): Promise<boolean> {
   const matchingProduct = PLAY_STORE_PRODUCTS.find((p) => p.id === productId);
   if (!matchingProduct) {
-    throw new Error(`منتج غير معروف: ${productId}`);
+    throw new Error(isRtl ? `منتج غير معروف: ${productId}` : `Unknown product: ${productId}`);
   }
 
   const CdvPurchase = (window as any).CdvPurchase;
   if (!CdvPurchase?.store) {
-    throw new Error('الاشتراك متاح فقط من تطبيق مستودعي على أندرويد عبر Google Play.');
+    throw new Error(
+      isRtl
+        ? 'الاشتراك متاح فقط من تطبيق مستودعي على أندرويد عبر Google Play.'
+        : 'Subscriptions are only available in the Mostawdaee Android app via Google Play.'
+    );
   }
 
-  if (!bootPromise) {
-    throw new Error('الفوترة غير مهيأة. أعد فتح شاشة الاشتراك ثم حاول مرة أخرى.');
-  }
-  await bootPromise;
+  setBillingUserIntent(true);
+  try {
+    if (!bootPromise) {
+      throw new Error(
+        isRtl
+          ? 'الفوترة غير مهيأة. أعد فتح شاشة الاشتراك ثم حاول مرة أخرى.'
+          : 'Billing is not ready. Reopen the subscription screen and try again.'
+      );
+    }
+    await bootPromise;
 
-  const { store, Platform } = CdvPurchase;
-  const offer = await waitForOffer(store, Platform, productId);
-  const error = await offer.order();
-  if (error) {
-    throw new Error(error.message || 'تعذّر إتمام طلب Google Play');
+    const { store, Platform } = CdvPurchase;
+    try { await store.update?.(); } catch { /* continue to poll offers */ }
+    const offer = await waitForOffer(store, Platform, productId);
+    const error = await offer.order();
+    if (error) {
+      throw new Error(explainPlayBillingError(error, isRtl));
+    }
+    return true;
+  } finally {
+    setBillingUserIntent(false);
   }
-  return true;
 }
 
 /** Price as Google Play formats it for this account's country (e.g. "JOD 71.000"), once the product has loaded. */
@@ -242,8 +354,13 @@ export function ownedPurchaseTokens(): string[] {
 export async function restorePurchases(): Promise<string[]> {
   const store = (window as any).CdvPurchase?.store;
   if (!store) throw new Error('الاستعادة متاحة فقط من تطبيق أندرويد.');
-  if (bootPromise) await bootPromise;
-  const error = await store.restorePurchases();
-  if (error) throw new Error(error.message || 'تعذّرت استعادة مشتريات Google Play');
-  return ownedPurchaseTokens();
+  setBillingUserIntent(true);
+  try {
+    if (bootPromise) await bootPromise;
+    const error = await store.restorePurchases();
+    if (error) throw new Error(explainPlayBillingError(error, true));
+    return ownedPurchaseTokens();
+  } finally {
+    setBillingUserIntent(false);
+  }
 }
