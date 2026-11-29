@@ -39,7 +39,7 @@ import { sounds } from '../lib/sounds';
 import { currencyDecimals, formatMoney } from '../lib/exchangeRates';
 import { isOfflineError } from '../lib/offlineQueue';
 import { formatPackStock, lineKey, lineQuantityText, productPack } from '../lib/packs';
-import CurrencyPicker from './CurrencyPicker';
+import { CurrencySelect } from './CurrencyPicker';
 import ShowMoreBar from './ui/ShowMoreBar';
 import DateField from './ui/DateField';
 import { useProgressiveList } from '../hooks/useProgressiveList';
@@ -680,24 +680,25 @@ export default function PurchasesExpenses({ language }: Props) {
     <div className={`max-w-7xl mx-auto p-4 md:p-8 ${isRtl ? 'font-arabic' : 'font-sans'}`} dir={isRtl ? 'rtl' : 'ltr'}>
       
       {/* Header Banner */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
-        <div>
-          <h1 className="text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-            <div className="p-3 bg-indigo-600 rounded-2xl text-white shadow-xl shadow-indigo-100 dark:shadow-indigo-950/30">
-              <ShoppingBag size={28} />
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-6 mb-6 sm:mb-8">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2.5 sm:gap-3">
+            <div className="p-2.5 sm:p-3 bg-indigo-600 rounded-2xl text-white shadow-xl shadow-indigo-100 dark:shadow-indigo-950/30 shrink-0">
+              <ShoppingBag size={22} />
             </div>
-            {isRtl ? "المشتريات والمصاريف التشغيلية" : "Purchases & Expenses"}
+            <span className="leading-tight">{isRtl ? 'المشتريات والمصاريف' : 'Purchases & Expenses'}</span>
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 mt-2 text-base">
+          <p className="text-slate-500 dark:text-slate-400 mt-2 text-sm sm:text-base leading-relaxed">
             {isRtl 
-              ? "فواتير التوريد من الموردين، وتسجيل المصاريف التشغيلية وخصمها من الخزنة."
-              : 'Supplier purchases, stock received, and operating expenses deducted from the vault.'}
+              ? 'فواتير التوريد من الموردين، والمصاريف التشغيلية تُخصم من الخزنة.'
+              : 'Supplier purchases and operating expenses deducted from the vault.'}
           </p>
         </div>
 
         {/* Action buttons triggers */}
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:flex lg:flex-wrap items-stretch lg:items-center gap-2.5 sm:gap-3 w-full lg:w-auto">
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               if (sourceOrder) {
@@ -709,110 +710,116 @@ export default function PurchasesExpenses({ language }: Props) {
               }
               setIsPurchaseModalOpen(true);
             }}
-            className="px-5 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl flex items-center gap-2 shadow-lg shadow-indigo-100 dark:shadow-none transition-all cursor-pointer active:scale-95"
+            className="px-4 sm:px-5 py-3 sm:py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-indigo-100 dark:shadow-none transition-all cursor-pointer active:scale-95"
           >
             <Plus size={16} />
-            {isRtl ? "إضافة فاتورة شراء" : "Record Supplier Purchase"}
+            {isRtl ? 'فاتورة شراء' : 'New purchase'}
           </button>
 
           <button
+            type="button"
             onClick={() => {
               sounds.playClick();
               setIsExpenseModalOpen(true);
             }}
-            className="px-5 py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl flex items-center gap-2 shadow-lg shadow-sky-100 dark:shadow-none transition-all cursor-pointer active:scale-95"
+            className="px-4 sm:px-5 py-3 sm:py-3.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm rounded-xl flex items-center justify-center gap-2 shadow-lg shadow-sky-100 dark:shadow-none transition-all cursor-pointer active:scale-95"
           >
             <Wallet size={16} />
-            {isRtl ? "تسجيل مصروف جديد" : "Log Operational Expense"}
+            {isRtl ? 'مصروف جديد' : 'New expense'}
           </button>
         </div>
       </div>
 
       {/* Tabs Menu Navigation */}
-      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 mb-8 overflow-x-auto pb-1">
+      <div className="flex items-center gap-1 sm:gap-2 border-b border-slate-200 dark:border-slate-800 mb-6 sm:mb-8 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             setActiveTab('purchases');
           }}
-          className={`px-6 py-3 font-extrabold text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-5 py-2.5 sm:py-3 font-extrabold text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             activeTab === 'purchases' 
               ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400 dark:border-indigo-400' 
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
-          <ShoppingBag size={16} />
-          {isRtl ? "فواتير المشتريات والتوريد" : "Supplier Purchases Invoices"}
-          <span className="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
+          <ShoppingBag size={15} />
+          {isRtl ? 'المشتريات' : 'Purchases'}
+          <span className="px-1.5 py-0.5 text-[10px] sm:text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
             {filteredPurchases.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             setActiveTab('expenses');
           }}
-          className={`px-6 py-3 font-extrabold text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-5 py-2.5 sm:py-3 font-extrabold text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             activeTab === 'expenses' 
               ? 'border-sky-600 text-sky-600 dark:text-sky-400 dark:border-sky-400' 
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
-          <Wallet size={16} />
-          {isRtl ? "سجل المصاريف والمدفوعات" : "Operational Expenses Ledger"}
-          <span className="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
+          <Wallet size={15} />
+          {isRtl ? 'المصاريف' : 'Expenses'}
+          <span className="px-1.5 py-0.5 text-[10px] sm:text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
             {filteredExpenses.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             setActiveTab('suppliers');
           }}
-          className={`px-6 py-3 font-extrabold text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-5 py-2.5 sm:py-3 font-extrabold text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             activeTab === 'suppliers'
               ? 'border-amber-600 text-amber-700 dark:text-amber-400 dark:border-amber-400'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
-          <Truck size={16} />
-          {isRtl ? "الموردون" : "Suppliers"}
-          <span className="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
+          <Truck size={15} />
+          {isRtl ? 'الموردون' : 'Suppliers'}
+          <span className="px-1.5 py-0.5 text-[10px] sm:text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
             {suppliers.length}
           </span>
         </button>
 
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             setActiveTab('reorder');
           }}
-          className={`px-6 py-3 font-extrabold text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-5 py-2.5 sm:py-3 font-extrabold text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             activeTab === 'reorder'
               ? 'border-rose-600 text-rose-700 dark:text-rose-400 dark:border-rose-400'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
-          <ClipboardList size={16} />
-          {isRtl ? "إعادة الطلب" : "Reorder"}
+          <ClipboardList size={15} />
+          {isRtl ? 'إعادة الطلب' : 'Reorder'}
         </button>
 
         <button
+          type="button"
           onClick={() => {
             sounds.playClick();
             setActiveTab('orders');
           }}
-          className={`px-6 py-3 font-extrabold text-sm border-b-2 transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+          className={`px-3 sm:px-5 py-2.5 sm:py-3 font-extrabold text-xs sm:text-sm border-b-2 transition-all cursor-pointer flex items-center gap-1.5 sm:gap-2 whitespace-nowrap ${
             activeTab === 'orders'
               ? 'border-violet-600 text-violet-700 dark:text-violet-400 dark:border-violet-400'
               : 'border-transparent text-slate-400 hover:text-slate-600'
           }`}
         >
-          <OrderIcon size={16} />
-          {isRtl ? "أوامر الشراء" : "Purchase orders"}
-          <span className="px-2 py-0.5 text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
+          <OrderIcon size={15} />
+          {isRtl ? 'أوامر الشراء' : 'Orders'}
+          <span className="px-1.5 py-0.5 text-[10px] sm:text-xs bg-slate-100 dark:bg-slate-800 text-slate-500 font-bold rounded-full">
             {orders.filter(o => o.kind === 'purchase_order' && (o.status === 'draft' || o.status === 'sent')).length}
           </span>
         </button>
@@ -835,12 +842,13 @@ export default function PurchasesExpenses({ language }: Props) {
         <div className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/50 dark:border-slate-800 shadow-xl flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4 mb-6">
           
           {/* Quick Search Input */}
-          <div className="relative flex-1">
-            <Search className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-400" size={18} />
+          <div className="relative flex-1 min-w-0">
+            <Search className={`absolute top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none ${isRtl ? 'right-3' : 'left-3'}`} size={18} />
             <input
               type="text"
-              placeholder={isRtl ? "بحث برقم الفاتورة، اسم المورّد، أو البند..." : "Search by number, supplier, items..."} aria-label={isRtl ? "بحث برقم الفاتورة، اسم المورّد، أو البند..." : "Search by number, supplier, items..."}
-              className={`w-full py-2.5 pl-10 pr-4 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none dark:text-white ${isRtl ? 'pr-4 pl-10' : ''}`}
+              placeholder={isRtl ? 'بحث برقم الفاتورة أو المورّد أو البيان...' : 'Search by number, supplier, or note...'}
+              aria-label={isRtl ? 'بحث' : 'Search'}
+              className={`w-full py-2.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-sm border border-slate-200 dark:border-slate-700 focus:border-indigo-500 focus:outline-none dark:text-white ${isRtl ? 'pr-10 pl-4' : 'pl-10 pr-4'}`}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
@@ -910,12 +918,12 @@ export default function PurchasesExpenses({ language }: Props) {
         <div className="space-y-4">
           
           {/* Warning informational banner */}
-          <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl flex items-start gap-3">
+          <div className="p-3.5 sm:p-4 bg-indigo-50/60 dark:bg-indigo-950/25 border border-indigo-100 dark:border-indigo-900/40 rounded-2xl flex items-start gap-3">
             <Info className="text-indigo-600 mt-0.5 flex-shrink-0" size={18} />
-            <div className="text-xs text-indigo-900/80 dark:text-indigo-400 leading-relaxed font-arabic">
+            <div className="text-xs text-indigo-900/80 dark:text-indigo-400 leading-relaxed">
               {isRtl
-                ? "💡 عند حفظ فاتورة الشراء تُضاف كمياتها إلى المخزون، ويُخصم من الخزنة ما دُفع الآن فقط؛ والباقي يُسجَّل ديناً للمورد في تبويب الموردين."
-                : "💡 Saving a purchase adds its quantities to stock and takes only what is paid now from the vault; the rest is owed to the supplier (Suppliers tab)."}
+                ? 'عند الحفظ تُضاف الكميات إلى المخزون، ويُخصم من الخزنة ما دُفع الآن فقط؛ الباقي دين للمورد في تبويب الموردين.'
+                : 'Saving adds stock, takes only the cash paid now from the vault, and records the rest as supplier debt.'}
             </div>
           </div>
 
@@ -942,178 +950,268 @@ export default function PurchasesExpenses({ language }: Props) {
             </button>
           </div>
 
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm min-w-[800px] md:min-w-full" dir={isRtl ? 'rtl' : 'ltr'}>
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-400 uppercase text-[10px] font-black tracking-wider border-b border-slate-200/50 dark:border-slate-700/50">
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "رقم الفاتورة" : "Invoice No"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "اسم المورّد" : "Supplier Name"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "تاريخ التوريد" : "Purchase Date"}</th>
-                    <th className="px-6 py-4 text-center whitespace-nowrap">{isRtl ? "عدد الأصناف" : "Items Count"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "الإجمالي (شامل الضريبة)" : "Total (incl. VAT)"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "حالة الدفع" : "Status"}</th>
-                    <th className="px-6 py-4 text-center whitespace-nowrap">{isRtl ? "خيارات ومراجعة" : "Actions"}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredPurchases.length === 0 ? (
-                    <tr>
-                      <td colSpan={7} className="text-center py-16 text-slate-400">
-                        <ShoppingBag size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-3" />
-                        <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">{isRtl ? "لا توجد فواتير شراء مطابقة" : "No purchase invoices found"}</h4>
-                        <p className="text-xs text-slate-400 mt-1">{isRtl ? "اضغط على زر (إضافة فاتورة شراء) لتسجيل أول فاتورة توريد." : "Click Record Purchase to draft and write your first invoice."}</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    purchasePage.visible.map((inv) => (
-                      <tr
-                        key={inv.id}
-                        role="button"
-                        tabIndex={0}
+          {filteredPurchases.length === 0 ? (
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <ShoppingBag size={40} className="mx-auto text-slate-300 dark:text-slate-700 mb-3" />
+              <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">{isRtl ? 'لا توجد فواتير شراء مطابقة' : 'No purchase invoices found'}</h4>
+              <p className="text-xs text-slate-400 mt-1">{isRtl ? 'اضغط «فاتورة شراء» لتسجيل أول توريد.' : 'Tap New purchase to record the first invoice.'}</p>
+            </div>
+          ) : (
+            <>
+              {/* Phone cards */}
+              <div className="md:hidden space-y-2.5">
+                {purchasePage.visible.map((inv) => {
+                  const { owed } = purchasePayment(inv);
+                  return (
+                    <div
+                      key={inv.id}
+                      className="p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm"
+                    >
+                      <button
+                        type="button"
                         onClick={() => { sounds.playClick(); setInvoiceDetail(inv); }}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sounds.playClick(); setInvoiceDetail(inv); } }}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors duration-200 cursor-pointer"
+                        className="w-full text-start"
                       >
-                        <td className="px-6 py-4 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
-                          {inv.invoiceNumber}
-                          {inv.type === 'purchase_return' && (
-                            <span className="ms-2 font-arabic text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">{isRtl ? 'مرتجع' : 'Return'}</span>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0">
+                            <p className="font-mono font-bold text-slate-900 dark:text-white text-sm">
+                              {inv.invoiceNumber}
+                              {inv.type === 'purchase_return' && (
+                                <span className="ms-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">{isRtl ? 'مرتجع' : 'Return'}</span>
+                              )}
+                            </p>
+                            <p className="text-sm font-semibold text-slate-700 dark:text-slate-300 mt-0.5 truncate">
+                              {inv.supplierName || (isRtl ? 'مورّد مجهول' : 'Unknown supplier')}
+                            </p>
+                            <p className="text-[11px] text-slate-500 mt-1">
+                              {new Date(inv.date).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}
+                              {' · '}
+                              {inv.items?.length || 0} {isRtl ? 'صنف' : 'items'}
+                            </p>
+                          </div>
+                          <span className={`shrink-0 font-extrabold text-sm ${inv.type === 'purchase_return' ? 'text-amber-600' : 'text-slate-900 dark:text-cyan-400'}`} dir="ltr">
+                            {inv.type === 'purchase_return' ? '−' : ''}{formatCurrencyValue(inv.totalAmount, inv.currency)}
+                          </span>
+                        </div>
+                        <div className="mt-2.5">
+                          {inv.type === 'purchase_return' ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full">
+                              {isRtl ? 'مرتجع' : 'Return'}
+                            </span>
+                          ) : owed <= 0 ? (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full">
+                              {isRtl ? 'مدفوعة نقداً' : 'Paid'}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full">
+                              {isRtl ? 'آجل ' : 'Credit '}
+                              <span dir="ltr">{formatCurrencyValue(owed, inv.currency)}</span>
+                            </span>
                           )}
-                        </td>
-                        <td className="px-6 py-4 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">{inv.supplierName || (isRtl ? "مورّد مجهول" : "Unknown Supplier")}</td>
-                        <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">{new Date(inv.date).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}</td>
-                        <td className="px-6 py-4 text-center font-bold whitespace-nowrap">{inv.items?.length || 0}</td>
-                        <td className={`px-6 py-4 font-extrabold whitespace-nowrap ${inv.type === 'purchase_return' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-cyan-400'}`} dir="ltr">{inv.type === 'purchase_return' ? '−' : ''}{formatCurrencyValue(inv.totalAmount, inv.currency)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          {(() => {
-                            if (inv.type === 'purchase_return') {
+                        </div>
+                      </button>
+                      <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700/60 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => { sounds.playClick(); setInvoiceDetail(inv); }}
+                          className="flex-1 py-2 text-xs font-bold bg-indigo-50 dark:bg-indigo-950/20 text-indigo-600 dark:text-indigo-400 rounded-xl"
+                        >
+                          {isRtl ? 'عرض' : 'View'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => printPurchaseInvoice(inv)}
+                          className="flex-1 py-2 text-xs font-bold bg-sky-50 dark:bg-sky-950/20 text-sky-600 dark:text-sky-400 rounded-xl"
+                        >
+                          {isRtl ? 'طباعة' : 'Print'}
+                        </button>
+                        {can('back_office') && canReturnPurchase(inv) && (
+                          <button
+                            type="button"
+                            onClick={() => { sounds.playClick(); setReturnTarget(inv); }}
+                            className="py-2 px-3 text-xs font-bold bg-amber-50 dark:bg-amber-950/20 text-amber-600 dark:text-amber-400 rounded-xl"
+                            aria-label={isRtl ? 'مرتجع للمورد' : 'Return to supplier'}
+                          >
+                            <Undo2 size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm" dir={isRtl ? 'rtl' : 'ltr'}>
+                    <thead>
+                      <tr className="bg-slate-50 dark:bg-slate-800 text-slate-400 uppercase text-[10px] font-black tracking-wider border-b border-slate-200/50 dark:border-slate-700/50">
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'رقم الفاتورة' : 'Invoice No'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'المورّد' : 'Supplier'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'التاريخ' : 'Date'}</th>
+                        <th className="px-5 py-3.5 text-center whitespace-nowrap">{isRtl ? 'الأصناف' : 'Items'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'الإجمالي' : 'Total'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'الدفع' : 'Status'}</th>
+                        <th className="px-5 py-3.5 text-center whitespace-nowrap">{isRtl ? 'إجراءات' : 'Actions'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {purchasePage.visible.map((inv) => (
+                        <tr
+                          key={inv.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => { sounds.playClick(); setInvoiceDetail(inv); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sounds.playClick(); setInvoiceDetail(inv); } }}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors duration-200 cursor-pointer"
+                        >
+                          <td className="px-5 py-3.5 font-mono font-bold text-slate-900 dark:text-white whitespace-nowrap">
+                            {inv.invoiceNumber}
+                            {inv.type === 'purchase_return' && (
+                              <span className="ms-2 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400">{isRtl ? 'مرتجع' : 'Return'}</span>
+                            )}
+                          </td>
+                          <td className="px-5 py-3.5 font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">{inv.supplierName || (isRtl ? 'مورّد مجهول' : 'Unknown supplier')}</td>
+                          <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">{new Date(inv.date).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}</td>
+                          <td className="px-5 py-3.5 text-center font-bold whitespace-nowrap">{inv.items?.length || 0}</td>
+                          <td className={`px-5 py-3.5 font-extrabold whitespace-nowrap ${inv.type === 'purchase_return' ? 'text-amber-600 dark:text-amber-400' : 'text-slate-900 dark:text-cyan-400'}`} dir="ltr">{inv.type === 'purchase_return' ? '−' : ''}{formatCurrencyValue(inv.totalAmount, inv.currency)}</td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            {(() => {
+                              if (inv.type === 'purchase_return') {
+                                return (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full">
+                                    <Undo2 size={12} />
+                                    {isRtl ? 'مرتجع عن ' : 'Return of '}
+                                    <span className="font-mono" dir="ltr">#{inv.returnOfNumber || inv.returnOf}</span>
+                                  </span>
+                                );
+                              }
+                              const { owed } = purchasePayment(inv);
+                              if (owed <= 0) {
+                                return (
+                                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full">
+                                    <CheckCircle2 size={12} />
+                                    {isRtl ? 'مدفوعة نقداً' : 'Paid in cash'}
+                                  </span>
+                                );
+                              }
                               return (
                                 <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full">
-                                  <Undo2 size={12} />
-                                  {isRtl ? 'مرتجع عن ' : 'Return of '}
-                                  <span className="font-mono" dir="ltr">#{inv.returnOfNumber || inv.returnOf}</span>
+                                  <Truck size={12} />
+                                  {isRtl ? 'آجل ' : 'On credit '}
+                                  <span className="font-mono" dir="ltr">{formatCurrencyValue(owed, inv.currency)}</span>
                                 </span>
                               );
-                            }
-                            const { owed } = purchasePayment(inv);
-                            if (owed <= 0) {
-                              return (
-                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-full">
-                                  <CheckCircle2 size={12} />
-                                  {isRtl ? "مدفوعة نقداً" : "Paid in cash"}
-                                </span>
-                              );
-                            }
-                            return (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-amber-500/10 text-amber-700 dark:text-amber-400 rounded-full">
-                                <Truck size={12} />
-                                {isRtl ? "آجل عند الشراء " : "On credit "}
-                                <span className="font-mono" dir="ltr">{formatCurrencyValue(owed, inv.currency)}</span>
-                              </span>
-                            );
-                          })()}
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              onClick={() => {
-                                sounds.playClick();
-                                setInvoiceDetail(inv);
-                              }}
-                              className="p-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/10 dark:hover:bg-indigo-900/35 text-indigo-600 dark:text-indigo-400 rounded-xl transition cursor-pointer"
-                              title={isRtl ? "عرض تفاصيل الفاتورة" : "View Details"} aria-label={isRtl ? "عرض تفاصيل الفاتورة" : "View Details"}
-                            >
-                              <Eye size={14} />
-                            </button>
-                            <button
-                              onClick={() => printPurchaseInvoice(inv)}
-                              className="p-2 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/10 dark:hover:bg-sky-900/35 text-sky-600 dark:text-sky-400 rounded-xl transition cursor-pointer"
-                              title={isRtl ? "طباعة الفاتورة" : "Print Invoice"} aria-label={isRtl ? "طباعة الفاتورة" : "Print Invoice"}
-                            >
-                              <Printer size={14} />
-                            </button>
-                            {can('back_office') && canReturnPurchase(inv) && (
+                            })()}
+                          </td>
+                          <td className="px-5 py-3.5 whitespace-nowrap" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-center gap-2">
                               <button
-                                onClick={() => { sounds.playClick(); setReturnTarget(inv); }}
-                                className="p-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/10 dark:hover:bg-amber-900/35 text-amber-600 dark:text-amber-400 rounded-xl transition cursor-pointer"
-                                title={isRtl ? 'مرتجع للمورد' : 'Return to supplier'} aria-label={isRtl ? 'مرتجع للمورد' : 'Return to supplier'}
+                                type="button"
+                                onClick={() => { sounds.playClick(); setInvoiceDetail(inv); }}
+                                className="p-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/10 dark:hover:bg-indigo-900/35 text-indigo-600 dark:text-indigo-400 rounded-xl transition cursor-pointer"
+                                title={isRtl ? 'عرض التفاصيل' : 'View details'}
+                                aria-label={isRtl ? 'عرض التفاصيل' : 'View details'}
                               >
-                                <Undo2 size={14} />
+                                <Eye size={14} />
                               </button>
-                            )}
-                            {can('reverse_invoice') && (
-                            <button
-                              onClick={async () => {
-                                sounds.playClick();
-                                const vaultPlan = inv.vaultPosted === false
-                                  ? null
-                                  : planInvoiceVaultEntry(inv, { includeNonCash: inv.vaultPosted === undefined });
-                                const notifyDeleteError = (err: any, fallback: string) => {
-                                  if (err?.notified) return;
-                                  toast.error(err?.message || fallback);
-                                };
-                                if (inv.type === 'purchase_return') {
-                                  const debt = Number(inv.refund?.debt) || 0;
-                                  const parts = [
-                                    isRtl ? 'تعود كمياته إلى المخزون' : 'its quantities come back into stock',
-                                    vaultPlan
-                                      ? (isRtl
-                                        ? `يُسحب ${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} من الخزنة (ما ردّه المورد نقداً)`
-                                        : `${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} leaves the vault (supplier cash refund)`)
-                                      : '',
-                                    debt > 0
-                                      ? (isRtl ? 'يعود ما خُصم إلى رصيد المورد' : 'any balance reduction is added back to the supplier')
-                                      : '',
-                                  ].filter(Boolean).join(isRtl ? '، ' : ', ');
-                                  if (!confirm(isRtl
-                                    ? `حذف مرتجع المشتريات #${inv.invoiceNumber}؟ ${parts}.`
-                                    : `Delete purchase return #${inv.invoiceNumber}? ${parts}.`)) return;
-                                  try {
-                                    await deleteInvoice(inv.id);
-                                    toast.success(isRtl ? 'حُذف المرتجع وعُكست آثاره' : 'Return deleted and reversed');
-                                  } catch (err: any) {
-                                    notifyDeleteError(err, isRtl ? 'تعذّر حذف المرتجع' : 'Could not delete the return');
-                                  }
-                                  return;
-                                }
-                                const { owed } = purchasePayment(inv);
-                                const parts = [
-                                  vaultPlan
-                                    ? (isRtl
-                                      ? `يعود ${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} إلى الخزنة`
-                                      : `${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} returns to the vault`)
-                                    : '',
-                                  owed > 0
-                                    ? (isRtl
-                                      ? `يُخصم ${formatCurrencyValue(owed, inv.currency)} من المستحق للمورد`
-                                      : `${formatCurrencyValue(owed, inv.currency)} comes off the supplier balance`)
-                                    : '',
-                                  isRtl ? 'وتُخصم كمياتها من المخزون' : 'its quantities are removed from stock',
-                                ].filter(Boolean).join(isRtl ? '، ' : ', ');
-                                if (!confirm(isRtl ? `حذف فاتورة الشراء؟ ${parts}.` : `Delete this purchase? ${parts}.`)) return;
-                                try {
-                                  await deleteInvoice(inv.id);
-                                  toast.success(isRtl ? 'تم حذف الفاتورة وعكس آثارها' : 'Invoice deleted and reversed');
-                                } catch (err: any) {
-                                  notifyDeleteError(err, isRtl ? 'تعذّر حذف الفاتورة' : 'Could not delete the invoice');
-                                }
-                              }}
-                              className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl transition cursor-pointer"
-                             aria-label={isRtl ? 'حذف' : 'Delete'}>
-                              <Trash2 size={14} />
-                            </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <ShowMoreBar isRtl={isRtl} shown={purchasePage.shown} total={purchasePage.total} pageSize={purchasePage.pageSize} onMore={purchasePage.showMore} onAll={purchasePage.showAll} className="px-6 border-t border-slate-100 dark:border-slate-800" />
-          </div>
+                              <button
+                                type="button"
+                                onClick={() => printPurchaseInvoice(inv)}
+                                className="p-2 bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/10 dark:hover:bg-sky-900/35 text-sky-600 dark:text-sky-400 rounded-xl transition cursor-pointer"
+                                title={isRtl ? 'طباعة' : 'Print'}
+                                aria-label={isRtl ? 'طباعة' : 'Print'}
+                              >
+                                <Printer size={14} />
+                              </button>
+                              {can('back_office') && canReturnPurchase(inv) && (
+                                <button
+                                  type="button"
+                                  onClick={() => { sounds.playClick(); setReturnTarget(inv); }}
+                                  className="p-2 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/10 dark:hover:bg-amber-900/35 text-amber-600 dark:text-amber-400 rounded-xl transition cursor-pointer"
+                                  title={isRtl ? 'مرتجع للمورد' : 'Return to supplier'}
+                                  aria-label={isRtl ? 'مرتجع للمورد' : 'Return to supplier'}
+                                >
+                                  <Undo2 size={14} />
+                                </button>
+                              )}
+                              {can('reverse_invoice') && (
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    sounds.playClick();
+                                    const vaultPlan = inv.vaultPosted === false
+                                      ? null
+                                      : planInvoiceVaultEntry(inv, { includeNonCash: inv.vaultPosted === undefined });
+                                    const notifyDeleteError = (err: any, fallback: string) => {
+                                      if (err?.notified) return;
+                                      toast.error(err?.message || fallback);
+                                    };
+                                    if (inv.type === 'purchase_return') {
+                                      const debt = Number(inv.refund?.debt) || 0;
+                                      const parts = [
+                                        isRtl ? 'تعود كمياته إلى المخزون' : 'its quantities come back into stock',
+                                        vaultPlan
+                                          ? (isRtl
+                                            ? `يُسحب ${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} من الخزنة (ما ردّه المورد نقداً)`
+                                            : `${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} leaves the vault (supplier cash refund)`)
+                                          : '',
+                                        debt > 0
+                                          ? (isRtl ? 'يعود ما خُصم إلى رصيد المورد' : 'any balance reduction is added back to the supplier')
+                                          : '',
+                                      ].filter(Boolean).join(isRtl ? '، ' : ', ');
+                                      if (!confirm(isRtl
+                                        ? `حذف مرتجع المشتريات #${inv.invoiceNumber}؟ ${parts}.`
+                                        : `Delete purchase return #${inv.invoiceNumber}? ${parts}.`)) return;
+                                      try {
+                                        await deleteInvoice(inv.id);
+                                        toast.success(isRtl ? 'حُذف المرتجع وعُكست آثاره' : 'Return deleted and reversed');
+                                      } catch (err: any) {
+                                        notifyDeleteError(err, isRtl ? 'تعذّر حذف المرتجع' : 'Could not delete the return');
+                                      }
+                                      return;
+                                    }
+                                    const { owed } = purchasePayment(inv);
+                                    const parts = [
+                                      vaultPlan
+                                        ? (isRtl
+                                          ? `يعود ${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} إلى الخزنة`
+                                          : `${formatCurrencyValue(vaultPlan.amount, vaultPlan.currency)} returns to the vault`)
+                                        : '',
+                                      owed > 0
+                                        ? (isRtl
+                                          ? `يُخصم ${formatCurrencyValue(owed, inv.currency)} من المستحق للمورد`
+                                          : `${formatCurrencyValue(owed, inv.currency)} comes off the supplier balance`)
+                                        : '',
+                                      isRtl ? 'وتُخصم كمياتها من المخزون' : 'its quantities are removed from stock',
+                                    ].filter(Boolean).join(isRtl ? '، ' : ', ');
+                                    if (!confirm(isRtl ? `حذف فاتورة الشراء؟ ${parts}.` : `Delete this purchase? ${parts}.`)) return;
+                                    try {
+                                      await deleteInvoice(inv.id);
+                                      toast.success(isRtl ? 'تم حذف الفاتورة وعكس آثارها' : 'Invoice deleted and reversed');
+                                    } catch (err: any) {
+                                      notifyDeleteError(err, isRtl ? 'تعذّر حذف الفاتورة' : 'Could not delete the invoice');
+                                    }
+                                  }}
+                                  className="p-2 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 rounded-xl transition cursor-pointer"
+                                  aria-label={isRtl ? 'حذف' : 'Delete'}
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <ShowMoreBar isRtl={isRtl} shown={purchasePage.shown} total={purchasePage.total} pageSize={purchasePage.pageSize} onMore={purchasePage.showMore} onAll={purchasePage.showAll} className="px-2 sm:px-6" />
+            </>
+          )}
         </div>
       )}
 
@@ -1122,26 +1220,26 @@ export default function PurchasesExpenses({ language }: Props) {
         <div className="space-y-4">
           
           {/* Quick Metrics stats cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 bg-white dark:bg-slate-800 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-xl flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">{isRtl ? "إجمالي مصاريف التشغيل" : "Total OpEx Burn"}</span>
-                <span className="text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 block">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
+            <div className="p-4 sm:p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-bold block">{isRtl ? 'إجمالي المصاريف' : 'Total expenses'}</span>
+                <span className="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1 block truncate">
                   {formatCurrencyValue(
                     filteredExpenses.reduce((acc, curr) => acc + curr.amount, 0),
                     activeCurrency
                   )}
                 </span>
               </div>
-              <div className="w-12 h-12 bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/10 rounded-2xl flex items-center justify-center text-rose-500">
-                <TrendingDown size={22} />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-rose-50 dark:bg-rose-950/20 border border-rose-100 dark:border-rose-900/10 rounded-2xl flex items-center justify-center text-rose-500 shrink-0">
+                <TrendingDown size={20} />
               </div>
             </div>
 
-            <div className="p-6 bg-white dark:bg-slate-800 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-xl flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">{isRtl ? "فئة المصروف الأعلى" : "Top Outflow Segment"}</span>
-                <span className="text-lg font-extrabold text-slate-800 dark:text-white mt-1.5 block">
+            <div className="p-4 sm:p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-bold block">{isRtl ? 'أعلى فئة' : 'Top category'}</span>
+                <span className="text-base sm:text-lg font-extrabold text-slate-800 dark:text-white mt-1 block truncate">
                   {topExpense ? expenseCategoryLabel(topExpense.id, isRtl) : '—'}
                 </span>
                 {topExpense && (
@@ -1152,97 +1250,132 @@ export default function PurchasesExpenses({ language }: Props) {
                   </span>
                 )}
               </div>
-              <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/20 rounded-2xl flex items-center justify-center text-indigo-500">
-                <Wallet size={20} />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-indigo-50 dark:bg-indigo-950/20 rounded-2xl flex items-center justify-center text-indigo-500 shrink-0">
+                <Wallet size={18} />
               </div>
             </div>
 
-            <div className="p-6 bg-white dark:bg-slate-800 rounded-[2rem] border border-slate-200 dark:border-slate-800 shadow-xl flex items-center justify-between">
-              <div>
-                <span className="text-xs text-slate-400 dark:text-slate-500 font-bold block uppercase tracking-wider">{isRtl ? "القيود والمدفوعات التشغيلية" : "Recorded Payments count"}</span>
-                <span className="text-2xl font-black text-slate-900 dark:text-white mt-1 block">
-                  {filteredExpenses.length} {isRtl ? "سند دفع" : "records"}
+            <div className="p-4 sm:p-5 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <span className="text-[11px] text-slate-400 dark:text-slate-500 font-bold block">{isRtl ? 'عدد السجلات' : 'Records'}</span>
+                <span className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-1 block">
+                  {filteredExpenses.length}
                 </span>
               </div>
-              <div className="w-12 h-12 bg-sky-50 dark:bg-sky-950/20 rounded-2xl flex items-center justify-center text-sky-500">
-                <FileText size={20} />
+              <div className="w-10 h-10 sm:w-12 sm:h-12 bg-sky-50 dark:bg-sky-950/20 rounded-2xl flex items-center justify-center text-sky-500 shrink-0">
+                <FileText size={18} />
               </div>
             </div>
           </div>
 
-          {/* Expenses data grid table */}
-          <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm min-w-[750px] md:min-w-full" dir={isRtl ? 'rtl' : 'ltr'}>
-                <thead>
-                  <tr className="bg-slate-50 dark:bg-slate-800 text-slate-400 dark:text-slate-400 uppercase text-[10px] font-black tracking-wider border-b border-slate-200/50 dark:border-slate-700/50">
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "معرف السند" : "Transaction ID"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "البيان والوصف" : "Operational Description"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "تاريخ السحب" : "Execution Date"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "قيمة السند" : "Expense Value"}</th>
-                    <th className="px-6 py-4 whitespace-nowrap">{isRtl ? "تصنيف العملية" : "Safe Class"}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {filteredExpenses.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-16 text-slate-400">
-                        <Wallet size={48} className="mx-auto text-slate-300 dark:text-slate-700 mb-3" />
-                        <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">{isRtl ? "لا توجد مصاريف تشغيلية" : "No operational expenses logged"}</h4>
-                        <p className="text-xs text-slate-400 mt-1">{isRtl ? "انقر على زر (تسجيل مصروف جديد) لسحب واستهلاك قيد مالي." : "Click Log Expense to update and decrement secure liquid values."}</p>
-                      </td>
-                    </tr>
-                  ) : (
-                    expensePage.visible.map((tx) => (
-                      <tr
-                        key={tx.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => { sounds.playClick(); setExpenseDetail(tx); }}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sounds.playClick(); setExpenseDetail(tx); } }}
-                        className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors duration-200 cursor-pointer"
-                      >
-                        <td className="px-6 py-4 font-mono font-extrabold text-xs text-slate-500 whitespace-nowrap">#{tx.id ? tx.id.slice(-8).toUpperCase() : 'N/A'}</td>
-                        <td className="px-6 py-4 font-semibold text-slate-800 dark:text-slate-300 max-w-sm truncate whitespace-nowrap">{tx.description}</td>
-                        <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">{new Date(tx.timestamp).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}</td>
-                        <td className="px-6 py-4 font-extrabold text-rose-500 whitespace-nowrap">-{formatCurrencyValue(tx.amount, tx.currency)}</td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          {(() => {
-                            const cat = expenseCategoryOf(tx);
-                            const salary = cat === 'salary';
-                            return (
-                              <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded ${
-                                salary
-                                  ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/20 dark:text-amber-400'
-                                  : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/20 dark:text-indigo-400'
-                              }`}>
-                                {cat
-                                  ? expenseCategoryLabel(cat, isRtl)
-                                  : (isRtl ? 'مصروف' : 'Expense')}
-                              </span>
-                            );
-                          })()}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
+          {filteredExpenses.length === 0 ? (
+            <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 p-10 text-center">
+              <Wallet size={40} className="mx-auto text-slate-300 dark:text-slate-700 mb-3" />
+              <h4 className="text-base font-bold text-slate-800 dark:text-slate-200">{isRtl ? 'لا توجد مصاريف تشغيلية' : 'No expenses yet'}</h4>
+              <p className="text-xs text-slate-400 mt-1">{isRtl ? 'اضغط «مصروف جديد» لتسجيل أول مصروف وخصمه من الخزنة.' : 'Tap New expense to log one and deduct it from the vault.'}</p>
             </div>
-            <ShowMoreBar isRtl={isRtl} shown={expensePage.shown} total={expensePage.total} pageSize={expensePage.pageSize} onMore={expensePage.showMore} onAll={expensePage.showAll} className="px-6 border-t border-slate-100 dark:border-slate-800" />
-          </div>
+          ) : (
+            <>
+              {/* Phone: stacked rows */}
+              <div className="md:hidden space-y-2.5">
+                {expensePage.visible.map((tx) => {
+                  const cat = expenseCategoryOf(tx);
+                  return (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => { sounds.playClick(); setExpenseDetail(tx); }}
+                      className="w-full text-start p-4 bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm active:scale-[0.99] transition"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-bold text-slate-900 dark:text-white line-clamp-2">{tx.description}</p>
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            {new Date(tx.timestamp).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}
+                          </p>
+                        </div>
+                        <span className="shrink-0 font-extrabold text-rose-500 text-sm" dir="ltr">
+                          −{formatCurrencyValue(tx.amount, tx.currency)}
+                        </span>
+                      </div>
+                      <div className="mt-2.5 flex items-center justify-between gap-2">
+                        <span className={`inline-flex px-2 py-0.5 text-[10px] font-extrabold rounded ${
+                          cat === 'salary'
+                            ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/20 dark:text-amber-400'
+                            : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/20 dark:text-indigo-400'
+                        }`}>
+                          {cat ? expenseCategoryLabel(cat, isRtl) : (isRtl ? 'مصروف' : 'Expense')}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400">#{tx.id ? tx.id.slice(-8).toUpperCase() : 'N/A'}</span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Desktop: table */}
+              <div className="hidden md:block bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm" dir={isRtl ? 'rtl' : 'ltr'}>
+                    <thead>
+                      <tr className="bg-slate-50 dark:bg-slate-800 text-slate-400 uppercase text-[10px] font-black tracking-wider border-b border-slate-200/50 dark:border-slate-700/50">
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'المعرف' : 'ID'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'البيان' : 'Description'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'التاريخ' : 'Date'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'المبلغ' : 'Amount'}</th>
+                        <th className="px-5 py-3.5 whitespace-nowrap">{isRtl ? 'التصنيف' : 'Category'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {expensePage.visible.map((tx) => (
+                        <tr
+                          key={tx.id}
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => { sounds.playClick(); setExpenseDetail(tx); }}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sounds.playClick(); setExpenseDetail(tx); } }}
+                          className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors duration-200 cursor-pointer"
+                        >
+                          <td className="px-5 py-3.5 font-mono font-extrabold text-xs text-slate-500 whitespace-nowrap">#{tx.id ? tx.id.slice(-8).toUpperCase() : 'N/A'}</td>
+                          <td className="px-5 py-3.5 font-semibold text-slate-800 dark:text-slate-300 max-w-sm truncate">{tx.description}</td>
+                          <td className="px-5 py-3.5 text-xs text-slate-500 whitespace-nowrap">{new Date(tx.timestamp).toLocaleString(isRtl ? 'ar-JO' : 'en-US')}</td>
+                          <td className="px-5 py-3.5 font-extrabold text-rose-500 whitespace-nowrap" dir="ltr">−{formatCurrencyValue(tx.amount, tx.currency)}</td>
+                          <td className="px-5 py-3.5 whitespace-nowrap">
+                            {(() => {
+                              const cat = expenseCategoryOf(tx);
+                              return (
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold rounded ${
+                                  cat === 'salary'
+                                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-950/20 dark:text-amber-400'
+                                    : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/20 dark:text-indigo-400'
+                                }`}>
+                                  {cat ? expenseCategoryLabel(cat, isRtl) : (isRtl ? 'مصروف' : 'Expense')}
+                                </span>
+                              );
+                            })()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <ShowMoreBar isRtl={isRtl} shown={expensePage.shown} total={expensePage.total} pageSize={expensePage.pageSize} onMore={expensePage.showMore} onAll={expensePage.showAll} className="px-2 sm:px-6" />
+            </>
+          )}
         </div>
       )}
 
       {/* MODAL 1: ADD NEW PURCHASE INVOICE */}
       <AnimatePresence>
         {isPurchaseModalOpen && (
-          <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.98, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] w-full max-w-4xl max-h-[90vh] overflow-y-auto shadow-3xl text-slate-800 dark:text-white"
+              exit={{ opacity: 0, scale: 0.98, y: 20 }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[1.75rem] sm:rounded-[2rem] w-full max-w-4xl max-h-[92vh] overflow-y-auto shadow-3xl text-slate-800 dark:text-white"
             >
               
               {/* Modal Top */}
@@ -1329,11 +1462,13 @@ export default function PurchasesExpenses({ language }: Props) {
                   </div>
 
                   <div className="space-y-1.5">
-                    <CurrencyPicker
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? 'عملة الفاتورة' : 'Currency'}</label>
+                    <CurrencySelect
                       value={purchaseCurrency}
                       onChange={setPurchaseCurrency}
                       isRtl={isRtl}
-                      label={isRtl ? 'عملة الفاتورة' : 'Invoice currency'}
+                      aria-label={isRtl ? 'عملة الفاتورة' : 'Invoice currency'}
+                      className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
                     />
                     <p className="text-xs font-mono text-slate-500">
                       {isRtl ? 'المتاح: ' : 'Available: '}
@@ -1698,40 +1833,37 @@ export default function PurchasesExpenses({ language }: Props) {
       {/* MODAL 2: LOG NEW EXPENSE */}
       <AnimatePresence>
         {isExpenseModalOpen && (
-          <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[200] flex items-center justify-center p-4">
+          <div className="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-[200] flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 15 }}
+              initial={{ opacity: 0, scale: 0.98, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-[2.5rem] w-full max-w-lg shadow-3xl text-slate-800 dark:text-white"
+              exit={{ opacity: 0, scale: 0.98, y: 20 }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-t-[1.75rem] sm:rounded-[2rem] w-full max-w-lg max-h-[92vh] overflow-y-auto shadow-3xl text-slate-800 dark:text-white"
             >
-              
-              {/* Modal Top */}
-              <div className="p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <div className="p-2 bg-sky-600 rounded-xl text-white">
+              <div className="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 sticky top-0 bg-white/95 dark:bg-slate-900/95 backdrop-blur z-10">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="p-2 bg-sky-600 rounded-xl text-white shrink-0">
                     <Wallet size={18} />
                   </div>
-                  <div>
-                    <h3 className="font-black text-xl">{isRtl ? "سحب وتسجيل مصروف" : "Log New Operational Expense"}</h3>
-                    <span className="text-[10px] text-slate-400 uppercase tracking-wider font-bold">{isRtl ? 'يُخصم من الخزنة' : 'Deducted from the vault'}</span>
+                  <div className="min-w-0">
+                    <h3 className="font-black text-lg sm:text-xl truncate">{isRtl ? 'تسجيل مصروف' : 'New expense'}</h3>
+                    <span className="text-[11px] text-slate-400 font-bold">{isRtl ? 'يُخصم من الخزنة فوراً' : 'Deducted from the vault now'}</span>
                   </div>
                 </div>
 
                 <button
+                  type="button"
                   onClick={() => setIsExpenseModalOpen(false)}
-                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition cursor-pointer"
-                 aria-label={isRtl ? 'إغلاق' : 'Close'}>
+                  className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition cursor-pointer shrink-0"
+                  aria-label={isRtl ? 'إغلاق' : 'Close'}
+                >
                   <X size={20} />
                 </button>
               </div>
 
-              {/* Form Content */}
-              <form onSubmit={handleSaveExpense} className="p-6 space-y-4">
-                
-                {/* Category selector */}
+              <form onSubmit={handleSaveExpense} className="p-5 sm:p-6 space-y-4">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? "نوع وفئة المصروف" : "Expense Category"}</label>
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? 'فئة المصروف' : 'Category'}</label>
                   <select
                     className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-sky-500 focus:outline-none dark:text-white"
                     value={expenseCategory}
@@ -1743,73 +1875,71 @@ export default function PurchasesExpenses({ language }: Props) {
                   </select>
                 </div>
 
-                {/* Amount input */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-400 uppercase tracking-wider">
-                    {isRtl ? "قيمة المصروف النقدي" : "Expense cash value"} ( {expenseCurrency} )
-                  </label>
-                  <CurrencyPicker
-                    value={expenseCurrency}
-                    onChange={setExpenseCurrency}
-                    isRtl={isRtl}
-                    label={isRtl ? 'عملة المصروف' : 'Expense currency'}
-                  />
-                  <p className="text-xs font-mono text-slate-500">
-                    {isRtl ? 'المتاح: ' : 'Available: '}
-                    {formatMoney(expenseVaultAvailable, expenseCurrency, isRtl ? 'ar' : 'en-US')}
-                  </p>
-                  <input
-                    type="number"
-                    step={10 ** -currencyDecimals(expenseCurrency)}
-                    min={0}
-                    placeholder="0.00"
-                    required
-                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-sm font-bold focus:border-sky-500 focus:outline-none dark:text-white"
-                    value={expenseAmount}
-                    onChange={(e) => setExpenseAmount(e.target.value)}
-                  />
-                  {expenseVaultShort && (
-                    <p className="text-[11px] font-bold text-rose-600">
-                      {isRtl
-                        ? 'رصيد الخزنة غير كافٍ لهذا المبلغ.'
-                        : 'Vault balance is not enough for this amount.'}
-                    </p>
-                  )}
+                <div className="grid grid-cols-1 sm:grid-cols-5 gap-3">
+                  <div className="sm:col-span-3 space-y-1.5">
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? 'المبلغ' : 'Amount'}</label>
+                    <input
+                      type="number"
+                      step={10 ** -currencyDecimals(expenseCurrency)}
+                      min={0}
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      required
+                      className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-base font-bold focus:border-sky-500 focus:outline-none dark:text-white"
+                      value={expenseAmount}
+                      onChange={(e) => setExpenseAmount(e.target.value)}
+                    />
+                  </div>
+                  <div className="sm:col-span-2 space-y-1.5">
+                    <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? 'العملة' : 'Currency'}</label>
+                    <CurrencySelect
+                      value={expenseCurrency}
+                      onChange={setExpenseCurrency}
+                      isRtl={isRtl}
+                      aria-label={isRtl ? 'عملة المصروف' : 'Expense currency'}
+                      className="w-full rounded-xl border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"
+                    />
+                  </div>
                 </div>
 
-                {/* Description input */}
+                <p className={`text-xs font-mono ${expenseVaultShort ? 'text-rose-600 font-bold' : 'text-slate-500'}`}>
+                  {isRtl ? 'المتاح في الخزنة: ' : 'Vault available: '}
+                  {formatMoney(expenseVaultAvailable, expenseCurrency, isRtl ? 'ar' : 'en-US')}
+                  {expenseVaultShort
+                    ? (isRtl ? ' — الرصيد غير كافٍ' : ' — not enough')
+                    : ''}
+                </p>
+
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? "التفاصيل والبيان ووصف المسحوب" : "Brief Details & Recipient"}</label>
+                  <label className="text-xs font-black text-slate-400 uppercase tracking-wider">{isRtl ? 'البيان' : 'Description'}</label>
                   <textarea
                     rows={3}
-                    placeholder={isRtl ? "مثال: دفع فاتورة كهرباء المخزن لشهر مايو 2026 بالتكامل مع شركة النور" : "e.g., Paid warehouse electricity bill for May 2026"} aria-label={isRtl ? "مثال: دفع فاتورة كهرباء المخزن لشهر مايو 2026 بالتكامل مع شركة النور" : "e.g., Paid warehouse electricity bill for May 2026"}
+                    placeholder={isRtl ? 'مثال: فاتورة كهرباء المخزن — مايو 2026' : 'e.g. Warehouse electricity — May 2026'}
+                    aria-label={isRtl ? 'بيان المصروف' : 'Expense description'}
                     required
-                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl text-xs sm:text-sm focus:border-sky-500 focus:outline-none dark:text-white"
+                    className="w-full p-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-sky-500 focus:outline-none dark:text-white resize-none"
                     value={expenseDescription}
                     onChange={(e) => setExpenseDescription(e.target.value)}
                   />
                 </div>
 
-                {/* Submits row */}
-                <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
+                <div className="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
                   <button
                     type="button"
                     onClick={() => setIsExpenseModalOpen(false)}
-                    className="px-5 py-3 text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition uppercase tracking-wider active:scale-95 cursor-pointer"
+                    className="px-4 py-3.5 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition active:scale-95 cursor-pointer"
                   >
-                    {isRtl ? "إلغاء الأمر" : "Cancel"}
+                    {isRtl ? 'إلغاء' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     disabled={isSaving || expenseVaultShort}
-                    className="px-6 py-3 text-xs font-black bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-lg shadow-sky-50 dark:shadow-none uppercase tracking-wider transition active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                    className="px-4 py-3.5 text-sm font-black bg-sky-600 hover:bg-sky-700 text-white rounded-xl shadow-lg shadow-sky-50 dark:shadow-none transition active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                   >
-                    {isRtl ? "تسجيل المصروف" : "Log Expense"}
+                    {isRtl ? 'تسجيل' : 'Save'}
                   </button>
                 </div>
-
               </form>
-
             </motion.div>
           </div>
         )}
