@@ -376,7 +376,7 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="bg-white/40 dark:bg-gray-900/40 backdrop-blur-xl p-8 rounded-[2.5rem] border border-white/20 dark:border-gray-800/50 shadow-2xl space-y-8"
+              className="bg-white/40 dark:bg-gray-900/40 backdrop-blur-xl p-4 sm:p-6 lg:p-8 rounded-2xl sm:rounded-[2.5rem] border border-white/20 dark:border-gray-800/50 shadow-2xl space-y-6 sm:space-y-8"
             >
               {activeSection === 'printing' && <ReceiptPrinterSettings language={language} />}
               {activeSection === 'subscription' && <SubscriptionSettings language={language} />}
