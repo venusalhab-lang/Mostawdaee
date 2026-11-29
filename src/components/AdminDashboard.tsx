@@ -141,13 +141,13 @@ export default function AdminDashboard({ language }: Props) {
           <div className="space-y-2.5 min-w-0">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/20 bg-cyan-400/5 px-3 py-1 text-[10px] font-black tracking-[0.18em] uppercase text-cyan-200/90">
               <Radio size={11} className="text-cyan-300 animate-pulse" />
-              {isRtl ? 'غرفة العمليات' : 'Operations'}
+              {isRtl ? 'لوحة الإدارة' : 'Admin'}
             </div>
             <div className="flex items-center gap-3 min-w-0">
               <Logo size={40} />
               <div className="min-w-0">
                 <h1 className="text-xl sm:text-2xl lg:text-3xl font-black tracking-tight text-white truncate">
-                  {isRtl ? `غرفة عمليات ${brand}` : `${brand} operations`}
+                  {isRtl ? `إدارة ${brand}` : `${brand} admin`}
                 </h1>
                 <p className="text-[11px] sm:text-xs text-slate-400 font-semibold mt-1 leading-snug">
                   {isRtl
@@ -201,7 +201,7 @@ export default function AdminDashboard({ language }: Props) {
         <nav
           className={`${opsCard} p-1.5 flex gap-1 overflow-x-auto overscroll-x-contain [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden`}
           role="tablist"
-          aria-label={isRtl ? 'أقسام غرفة العمليات' : 'Operations sections'}
+          aria-label={isRtl ? 'أقسام لوحة الإدارة' : 'Admin sections'}
         >
           {visibleTabs.map((t) => {
             const selected = activeTab === t.id;

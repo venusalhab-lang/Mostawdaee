@@ -366,11 +366,35 @@ export default function App() {
     toast.success(nextMute ? (isRtl ? 'تم كتم الصوت' : 'Sound muted') : (isRtl ? 'تم تفعيل الصوت' : 'Sound activated'));
   };
 
-  const handleToggleDarkMode = () => {
+  const applyDarkMode = (next: boolean) => {
     sounds.playClick();
-    setIsClassDarkMode(!isClassDarkMode);
-    toast.success(!isClassDarkMode ? (isRtl ? 'تم تفعيل الوضع الداكن' : 'Dark mode activated') : (isRtl ? 'تم تفعيل الوضع الفاتح' : 'Light mode activated'));
+    setIsClassDarkMode(next);
+    if (settings) {
+      void saveSettings({ ...settings, darkMode: next }).catch(() => {
+        // Local theme still applied; cloud preference may lag until next successful save.
+      });
+    }
+    toast.success(
+      next
+        ? (isRtl ? 'تم تفعيل الوضع الداكن' : 'Dark mode activated')
+        : (isRtl ? 'تم تفعيل الوضع الفاتح' : 'Light mode activated'),
+    );
   };
+
+  const handleToggleDarkMode = () => {
+    applyDarkMode(!isClassDarkMode);
+  };
+
+  // First cloud load only: apply saved preference when this device has no local theme yet.
+  useEffect(() => {
+    if (typeof settings?.darkMode !== 'boolean') return;
+    try {
+      if (localStorage.getItem('theme_mode') != null) return;
+    } catch {
+      // private mode — fall through and use cloud preference
+    }
+    setIsClassDarkMode(settings.darkMode);
+  }, [settings?.darkMode]);
 
   // Sync language with default settings on mount
   useEffect(() => {
@@ -915,7 +939,9 @@ export default function App() {
             language={language} 
             onLanguageToggle={toggleLanguage} 
             settings={screenSettings} 
-            onSaveSettings={saveSettings} 
+            onSaveSettings={saveSettings}
+            isDarkMode={isClassDarkMode}
+            onSetDarkMode={applyDarkMode}
           />
         );
       case 'landed-cost':

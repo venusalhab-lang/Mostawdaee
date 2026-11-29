@@ -33,6 +33,8 @@ interface Props {
   onLanguageToggle: () => void;
   settings: AppSettings;
   onSaveSettings: (settings: AppSettings) => Promise<void> | void;
+  isDarkMode: boolean;
+  onSetDarkMode: (next: boolean) => void;
 }
 
 type SettingsSection = 'profile' | 'visuals' | 'inventory' | 'notifications' | 'printing' | 'subscription' | 'team' | 'einvoice' | 'guide' | 'support' | 'account' | 'system';
@@ -40,7 +42,7 @@ type SettingsSection = 'profile' | 'visuals' | 'inventory' | 'notifications' | '
 // These sections save their own changes; inside the settings form their forms would also submit it.
 const SELF_CONTAINED_SECTIONS = new Set<SettingsSection>(['printing', 'subscription', 'team', 'einvoice', 'guide', 'support', 'account']);
 
-export default function Settings({ language, onLanguageToggle, settings, onSaveSettings }: Props) {
+export default function Settings({ language, onLanguageToggle, settings, onSaveSettings, isDarkMode, onSetDarkMode }: Props) {
   const t = translations[language];
   const isRtl = language === 'ar';
   
@@ -157,8 +159,8 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
           .filter((key) => formData[key] !== openedForm.current[key])
           .map((key) => [key, formData[key]]),
       ) as Partial<AppSettings>;
-      await onSaveSettings({ ...settings, ...edited });
-      openedForm.current = formData;
+      await onSaveSettings({ ...settings, ...edited, darkMode: isDarkMode });
+      openedForm.current = { ...formData, darkMode: isDarkMode };
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
     } catch (error) {
@@ -551,6 +553,42 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
                     <h2 className="text-2xl font-black text-gray-900 dark:text-white uppercase tracking-wider">{t.visuals}</h2>
                   </div>
 
+                  <div className="space-y-3">
+                    <label className="text-sm font-black text-gray-400 uppercase ml-1">{t.appearanceMode}</label>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSetDarkMode(false);
+                          setFormData({ ...formData, darkMode: false });
+                        }}
+                        className={`flex items-center justify-center gap-2.5 py-4 px-3 rounded-2xl text-sm font-black border-2 transition-all ${
+                          !isDarkMode
+                            ? 'border-indigo-600 bg-white text-indigo-600 shadow-sm dark:bg-gray-800'
+                            : 'border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        <Sun size={18} />
+                        {t.lightMode}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSetDarkMode(true);
+                          setFormData({ ...formData, darkMode: true });
+                        }}
+                        className={`flex items-center justify-center gap-2.5 py-4 px-3 rounded-2xl text-sm font-black border-2 transition-all ${
+                          isDarkMode
+                            ? 'border-indigo-600 bg-white text-indigo-600 shadow-sm dark:bg-gray-800'
+                            : 'border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        <Moon size={18} />
+                        {t.darkModeOption}
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Accent Color */}
                   <div className="space-y-4">
                     <label className="text-sm font-black text-gray-400 uppercase ml-1">{t.primaryColor}</label>
@@ -711,27 +749,8 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <button
                       type="button"
-                      onClick={() => setFormData({ ...formData, darkMode: !formData.darkMode })}
-                      className="flex items-center justify-between p-6 bg-white/50 dark:bg-gray-800/50 rounded-[2rem] border border-white/20 hover:bg-white/80 transition-all group"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className={`p-3 rounded-2xl ${formData.darkMode ? 'bg-indigo-950 text-indigo-400' : 'bg-orange-100 text-orange-600'}`}>
-                          {formData.darkMode ? <Moon size={24} /> : <Sun size={24} />}
-                        </div>
-                        <span className="font-black dark:text-white uppercase tracking-tight">{t.darkMode}</span>
-                      </div>
-                      <div className={`w-14 h-8 rounded-full border-2 transition-colors relative flex items-center ${formData.darkMode ? 'bg-indigo-600 border-indigo-400' : 'bg-gray-200 border-gray-300'}`}>
-                        <motion.div 
-                          animate={{ x: formData.darkMode ? 24 : 4 }}
-                          className="w-5 h-5 bg-white rounded-full shadow-md"
-                        />
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
                       onClick={() => setFormData({ ...formData, enableAnimations: !formData.enableAnimations })}
-                      className="flex items-center justify-between p-6 bg-white/50 dark:bg-gray-800/50 rounded-[2rem] border border-white/20 hover:bg-white/80 transition-all group"
+                      className="flex items-center justify-between p-6 bg-white/50 dark:bg-gray-800/50 rounded-[2rem] border border-white/20 hover:bg-white/80 transition-all group md:col-span-2"
                     >
                       <div className="flex items-center gap-4">
                         <div className={`p-3 rounded-2xl ${formData.enableAnimations ? 'bg-indigo-100 text-indigo-600' : 'bg-gray-100 text-gray-400'}`}>
