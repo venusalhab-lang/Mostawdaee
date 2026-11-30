@@ -4,7 +4,15 @@ import { X, ShieldCheck, RotateCw, Smartphone, Check } from 'lucide-react';
 import { toast } from 'sonner';
 import { Capacitor } from '@capacitor/core';
 import { sounds } from '../lib/sounds';
-import { explainPlayBillingError, initializeBilling, makePurchase, PLAY_PREMIUM_FALLBACK_PRICE, PLAY_PREMIUM_PRODUCT_ID } from '../services/billing';
+import {
+  explainPlayBillingError,
+  initializeBilling,
+  makePurchase,
+  PLAY_PREMIUM_BASE_PLAN_ID,
+  PLAY_PREMIUM_FALLBACK_PRICE,
+  PLAY_PREMIUM_PRODUCT_ID,
+  PLAY_SHEET_OPEN_TIMEOUT_MS,
+} from '../services/billing';
 import { activatePaidSubscription, restoreOwnedPurchases } from '../lib/activateSubscription';
 import { usePlayPrice } from '../hooks/usePlayPrice';
 
@@ -89,6 +97,13 @@ export default function PremiumUpgradeModal({
     }
 
     setProcessing(true);
+    const safetyTimer = window.setTimeout(() => {
+      console.warn('[PlayBilling] UI safety timeout — releasing activate button');
+      setProcessing(false);
+      toast.error(isRtl
+        ? 'تعذر الاتصال بـ Google Play، يرجى المحاولة لاحقاً.'
+        : 'Could not connect to Google Play. Please try again later.');
+    }, PLAY_SHEET_OPEN_TIMEOUT_MS + 1500);
     try {
       await initializeBilling(
         async (tx) => {
@@ -111,10 +126,15 @@ export default function PremiumUpgradeModal({
           setProcessing(false);
         }
       );
-      await makePurchase(PLAY_PREMIUM_PRODUCT_ID, isRtl);
+      console.log('[PlayBilling] UI: calling makePurchase', {
+        productId: PLAY_PREMIUM_PRODUCT_ID,
+        basePlanId: PLAY_PREMIUM_BASE_PLAN_ID,
+      });
+      await makePurchase(PLAY_PREMIUM_PRODUCT_ID, isRtl, PLAY_PREMIUM_BASE_PLAN_ID);
     } catch (err: any) {
       toast.error(explainPlayBillingError(err, isRtl) || (isRtl ? 'تعذر بدء عملية الشراء' : 'Could not start the purchase'));
     } finally {
+      window.clearTimeout(safetyTimer);
       // The approved purchase arrives later through the billing callback; a cancelled or pending one never does.
       setProcessing(false);
     }

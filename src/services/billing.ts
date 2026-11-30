@@ -20,8 +20,15 @@ export interface DigitalProduct {
  * Google Play subscription SKU (must match Play Console exactly).
  * The billed amount is set in Play Console and mirrored below for UI fallbacks only —
  * do not rename the SKU or existing subscribers break.
+ * Note: the Console id uses the historical spelling "supscription" (not "subscription").
  */
 export const PLAY_PREMIUM_PRODUCT_ID = 'mostawdaee_supscription_169';
+/** Base plan id in Play Console (annual). Plugin offer id = `${productId}@${basePlanId}`. */
+export const PLAY_PREMIUM_BASE_PLAN_ID = 'annual-196';
+/** cordova-plugin-purchase offer id for the annual base plan (no promotional offer_id). */
+export const PLAY_PREMIUM_OFFER_ID = `${PLAY_PREMIUM_PRODUCT_ID}@${PLAY_PREMIUM_BASE_PLAN_ID}`;
+/** Max wait to open the Google Play purchase sheet after the merchant taps buy. */
+export const PLAY_SHEET_OPEN_TIMEOUT_MS = 12_000;
 /** Display fallback when Play has not returned a localized price yet. Must match Play Console base price. */
 export const PLAY_PREMIUM_FALLBACK_PRICE = '$169';
 export const PLAY_PREMIUM_AMOUNT_USD = 169;
@@ -147,7 +154,31 @@ function productNotReadyMessage(productId: string, isRtl = true): string {
   );
 }
 
-function waitForStoreReady(store: any, timeoutMs = 20_000): Promise<void> {
+function playSheetTimeoutMessage(isRtl: boolean): string {
+  return isRtl
+    ? 'تعذر الاتصال بـ Google Play، يرجى المحاولة لاحقاً.'
+    : 'Could not connect to Google Play. Please try again later.';
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, timeoutMessage: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(timeoutMessage));
+    }, ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
+
+function waitForStoreReady(store: any, timeoutMs = 12_000): Promise<void> {
   if (store.isReady) return Promise.resolve();
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -160,16 +191,58 @@ function waitForStoreReady(store: any, timeoutMs = 20_000): Promise<void> {
   });
 }
 
-async function waitForOffer(store: any, Platform: any, productId: string, timeoutMs = 15_000): Promise<any> {
+/** Prefer the annual base-plan offer; fall back to the first loaded offer. */
+function resolveSubscriptionOffer(productObj: any, productId: string, basePlanId: string): any | null {
+  if (!productObj) return null;
+  const explicitId = `${productId}@${basePlanId}`;
+  const byExplicit = typeof productObj.getOffer === 'function' ? productObj.getOffer(explicitId) : null;
+  if (byExplicit) return byExplicit;
+
+  const offers: any[] = Array.isArray(productObj.offers) ? productObj.offers : [];
+  const byBase = offers.find((o) => {
+    const id = String(o?.id || '');
+    return id === explicitId || id.endsWith(`@${basePlanId}`) || id.includes(`@${basePlanId}@`);
+  });
+  if (byBase) return byBase;
+
+  if (typeof productObj.getOffer === 'function') {
+    const first = productObj.getOffer();
+    if (first) return first;
+  }
+  return offers[0] || null;
+}
+
+async function waitForOffer(
+  store: any,
+  Platform: any,
+  productId: string,
+  basePlanId: string,
+  timeoutMs: number,
+  isRtl: boolean,
+): Promise<any> {
   const deadline = Date.now() + timeoutMs;
+  let attempt = 0;
   while (Date.now() < deadline) {
+    attempt += 1;
     const productObj = store.get(productId, Platform.GOOGLE_PLAY);
-    const offer = productObj?.getOffer?.();
-    if (productObj && offer) return offer;
+    const offerIds = (productObj?.offers || []).map((o: any) => o?.id).filter(Boolean);
+    console.log('[PlayBilling] stage: poll-offer', {
+      attempt,
+      productId,
+      basePlanId,
+      wantOfferId: `${productId}@${basePlanId}`,
+      productFound: !!productObj,
+      offerIds,
+    });
+    const offer = resolveSubscriptionOffer(productObj, productId, basePlanId);
+    if (productObj && offer) {
+      console.log('[PlayBilling] stage: offer-ready', { offerId: offer.id, productId: offer.productId });
+      return offer;
+    }
     await new Promise((r) => setTimeout(r, 250));
     try { await store.update?.(); } catch { /* ignore transient update errors while waiting */ }
   }
-  throw new Error(productNotReadyMessage(productId, true));
+  throw new Error(productNotReadyMessage(productId, isRtl));
 }
 
 function attachStoreListeners(store: any, ProductType: any, Platform: any): void {
@@ -287,14 +360,31 @@ export function initializeBilling(
 }
 
 /** Opens Google's native payment sheet. Purchases only exist in the Android app. */
-export async function makePurchase(productId: string, isRtl = true): Promise<boolean> {
+export async function makePurchase(
+  productId: string = PLAY_PREMIUM_PRODUCT_ID,
+  isRtl = true,
+  basePlanId: string = PLAY_PREMIUM_BASE_PLAN_ID,
+): Promise<boolean> {
+  const startedAt = Date.now();
+  const remaining = () => Math.max(500, PLAY_SHEET_OPEN_TIMEOUT_MS - (Date.now() - startedAt));
+  const timeoutMsg = playSheetTimeoutMessage(isRtl);
+
+  console.log('[PlayBilling] stage: start', {
+    productId,
+    basePlanId,
+    offerId: `${productId}@${basePlanId}`,
+    timeoutMs: PLAY_SHEET_OPEN_TIMEOUT_MS,
+  });
+
   const matchingProduct = PLAY_STORE_PRODUCTS.find((p) => p.id === productId);
   if (!matchingProduct) {
+    console.error('[PlayBilling] stage: unknown-product', productId);
     throw new Error(isRtl ? `منتج غير معروف: ${productId}` : `Unknown product: ${productId}`);
   }
 
   const CdvPurchase = (window as any).CdvPurchase;
   if (!CdvPurchase?.store) {
+    console.error('[PlayBilling] stage: no-store (not Android / plugin missing)');
     throw new Error(
       isRtl
         ? 'الاشتراك متاح فقط من تطبيق مستودعي على أندرويد عبر Google Play.'
@@ -305,23 +395,57 @@ export async function makePurchase(productId: string, isRtl = true): Promise<boo
   setBillingUserIntent(true);
   try {
     if (!bootPromise) {
+      console.error('[PlayBilling] stage: billing-not-initialized');
       throw new Error(
         isRtl
           ? 'الفوترة غير مهيأة. أعد فتح شاشة الاشتراك ثم حاول مرة أخرى.'
           : 'Billing is not ready. Reopen the subscription screen and try again.'
       );
     }
-    await bootPromise;
+
+    console.log('[PlayBilling] stage: await-boot');
+    await withTimeout(bootPromise, remaining(), timeoutMsg);
 
     const { store, Platform } = CdvPurchase;
-    try { await store.update?.(); } catch { /* continue to poll offers */ }
-    const offer = await waitForOffer(store, Platform, productId);
-    const error = await offer.order();
+    console.log('[PlayBilling] stage: store-update');
+    try { await store.update?.(); } catch (err) {
+      console.warn('[PlayBilling] stage: store-update-soft-fail', err);
+    }
+
+    console.log('[PlayBilling] stage: wait-offer', { productId, basePlanId, msLeft: remaining() });
+    const offer = await waitForOffer(store, Platform, productId, basePlanId, remaining(), isRtl);
+
+    console.log('[PlayBilling] stage: order-call', {
+      offerId: offer?.id,
+      productId: offer?.productId,
+      canPurchase: offer?.canPurchase,
+      msLeft: remaining(),
+    });
+    // offer.order() can hang if Play Billing never surfaces a sheet — never leave the UI spinning.
+    const error = await withTimeout(
+      Promise.resolve().then(() => offer.order()),
+      remaining(),
+      timeoutMsg,
+    );
+
     if (error) {
+      console.error('[PlayBilling] stage: order-error', error);
       throw new Error(explainPlayBillingError(error, isRtl));
     }
+
+    console.log('[PlayBilling] stage: order-accepted (Play sheet should be open)', {
+      elapsedMs: Date.now() - startedAt,
+    });
     return true;
+  } catch (err) {
+    console.error('[PlayBilling] stage: failed', {
+      elapsedMs: Date.now() - startedAt,
+      error: err instanceof Error ? err.message : err,
+      lastPlayFault,
+    });
+    throw err;
   } finally {
+    console.log('[PlayBilling] stage: finally (clear user intent / unlock UI path)');
     setBillingUserIntent(false);
   }
 }

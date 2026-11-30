@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { explainPlayBillingError, isTransientPlayBillingError } from '../billing';
+import {
+  explainPlayBillingError,
+  isTransientPlayBillingError,
+  PLAY_PREMIUM_BASE_PLAN_ID,
+  PLAY_PREMIUM_OFFER_ID,
+  PLAY_PREMIUM_PRODUCT_ID,
+} from '../billing';
 
 describe('Play billing error mapping', () => {
   it('treats product-load BILLING_UNAVAILABLE retries as transient', () => {
@@ -16,5 +22,11 @@ describe('Play billing error mapping', () => {
 
   it('maps missing SKU separately from billing unavailable', () => {
     expect(explainPlayBillingError('ITEM_UNAVAILABLE', true)).toMatch(/غير متاح/);
+  });
+
+  it('keeps Play Console product and annual base-plan ids explicit', () => {
+    expect(PLAY_PREMIUM_PRODUCT_ID).toBe('mostawdaee_supscription_169');
+    expect(PLAY_PREMIUM_BASE_PLAN_ID).toBe('annual-196');
+    expect(PLAY_PREMIUM_OFFER_ID).toBe('mostawdaee_supscription_169@annual-196');
   });
 });
