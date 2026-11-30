@@ -28,7 +28,9 @@ export const PLAY_PREMIUM_BASE_PLAN_ID = 'annual-196';
 /** cordova-plugin-purchase offer id for the annual base plan (no promotional offer_id). */
 export const PLAY_PREMIUM_OFFER_ID = `${PLAY_PREMIUM_PRODUCT_ID}@${PLAY_PREMIUM_BASE_PLAN_ID}`;
 /** Max wait to open the Google Play purchase sheet after the merchant taps buy. */
-export const PLAY_SHEET_OPEN_TIMEOUT_MS = 12_000;
+export const PLAY_SHEET_OPEN_TIMEOUT_MS = 15_000;
+/** Minimum time reserved for offer.order() after the product offer is ready. */
+const PLAY_ORDER_RESERVE_MS = 7_000;
 /** Display fallback when Play has not returned a localized price yet. Must match Play Console base price. */
 export const PLAY_PREMIUM_FALLBACK_PRICE = '$169';
 export const PLAY_PREMIUM_AMOUNT_USD = 169;
@@ -257,12 +259,12 @@ function attachStoreListeners(store: any, ProductType: any, Platform: any): void
 
   store.when()
     .approved(async (transaction: any) => {
-      console.log('[Google Play Billing] Purchase approved by Google Play');
+      console.log('[PlayBilling] stage: approved');
 
       const productId = transaction.products?.[0]?.id || transaction.productId;
       const matchingProduct = PLAY_STORE_PRODUCTS.find((p) => p.id === productId);
       if (!matchingProduct) {
-        console.warn(`[Google Play Billing] Product ${productId} is not in our catalog; ignoring.`);
+        console.warn(`[PlayBilling] stage: approved-unknown-product`, productId);
         return;
       }
 
@@ -272,7 +274,15 @@ function attachStoreListeners(store: any, ProductType: any, Platform: any): void
         transaction.token ||
         '';
       if (!purchaseToken) {
+        console.error('[PlayBilling] stage: approved-missing-token');
         currentHandlers?.onError(explainPlayBillingError('Google Play لم يُرجع رمز الشراء', true));
+        return;
+      }
+
+      const onSuccess = currentHandlers?.onPurchaseSuccess;
+      if (!onSuccess) {
+        // Never finish/ack without a handler: that would drop the purchase before server activation.
+        console.warn('[PlayBilling] stage: approved-no-handler — leaving pending for retry');
         return;
       }
 
@@ -287,11 +297,14 @@ function attachStoreListeners(store: any, ProductType: any, Platform: any): void
       };
 
       try {
-        await currentHandlers?.onPurchaseSuccess(processedTx);
+        console.log('[PlayBilling] stage: activate-server');
+        await onSuccess(processedTx);
         // Acknowledge only after our server verified + granted access.
+        console.log('[PlayBilling] stage: finish-transaction');
         await transaction.finish();
+        console.log('[PlayBilling] stage: purchase-complete');
       } catch (err) {
-        console.warn('[Google Play Billing] Activation failed; purchase left pending for retry.', err);
+        console.warn('[PlayBilling] stage: activate-failed — purchase left pending for retry', err);
       }
     });
 
@@ -366,7 +379,8 @@ export async function makePurchase(
   basePlanId: string = PLAY_PREMIUM_BASE_PLAN_ID,
 ): Promise<boolean> {
   const startedAt = Date.now();
-  const remaining = () => Math.max(500, PLAY_SHEET_OPEN_TIMEOUT_MS - (Date.now() - startedAt));
+  const deadline = startedAt + PLAY_SHEET_OPEN_TIMEOUT_MS;
+  const remaining = () => Math.max(500, deadline - Date.now());
   const timeoutMsg = playSheetTimeoutMessage(isRtl);
 
   console.log('[PlayBilling] stage: start', {
@@ -412,19 +426,22 @@ export async function makePurchase(
       console.warn('[PlayBilling] stage: store-update-soft-fail', err);
     }
 
-    console.log('[PlayBilling] stage: wait-offer', { productId, basePlanId, msLeft: remaining() });
-    const offer = await waitForOffer(store, Platform, productId, basePlanId, remaining(), isRtl);
+    // Keep enough budget for order() after the offer loads (slow product queries must not starve the sheet).
+    const offerWaitMs = Math.max(500, remaining() - PLAY_ORDER_RESERVE_MS);
+    console.log('[PlayBilling] stage: wait-offer', { productId, basePlanId, offerWaitMs, msLeft: remaining() });
+    const offer = await waitForOffer(store, Platform, productId, basePlanId, offerWaitMs, isRtl);
 
+    const orderWaitMs = Math.max(PLAY_ORDER_RESERVE_MS, remaining());
     console.log('[PlayBilling] stage: order-call', {
       offerId: offer?.id,
       productId: offer?.productId,
       canPurchase: offer?.canPurchase,
-      msLeft: remaining(),
+      orderWaitMs,
     });
     // offer.order() can hang if Play Billing never surfaces a sheet — never leave the UI spinning.
     const error = await withTimeout(
       Promise.resolve().then(() => offer.order()),
-      remaining(),
+      orderWaitMs,
       timeoutMsg,
     );
 

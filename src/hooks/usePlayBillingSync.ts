@@ -14,15 +14,20 @@ export function usePlayBillingSync(userId: string | null | undefined, onChanged:
     if (!userId) return;
     let cancelled = false;
 
-    if (isMobileDevice()) {
-      initializeBilling(
+    const bindHandlers = () => {
+      if (cancelled || !isMobileDevice()) return;
+      // Re-bind after Settings/upgrade screens overwrite handlers during an explicit buy.
+      void initializeBilling(
         async (tx) => {
+          console.log('[PlayBilling] stage: background-activate');
           await activatePaidSubscription(tx);
           if (!cancelled) await onChangedRef.current();
         },
         (message) => console.warn('[Billing]', message),
       );
-    }
+    };
+
+    bindHandlers();
 
     const runSync = () => {
       if (cancelled) return;
@@ -34,9 +39,11 @@ export function usePlayBillingSync(userId: string | null | undefined, onChanged:
 
     runSync();
     window.addEventListener('online', runSync);
+    window.addEventListener('focus', bindHandlers);
     return () => {
       cancelled = true;
       window.removeEventListener('online', runSync);
+      window.removeEventListener('focus', bindHandlers);
     };
   }, [userId]);
 }
