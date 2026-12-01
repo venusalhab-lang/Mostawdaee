@@ -12,6 +12,7 @@ const settings = (over: Partial<AppSettings> = {}): AppSettings => ({
   aiVerbosity: 'detailed',
   theme: 'modern',
   darkMode: false,
+  customerDisplayTheme: 'dark',
   currency: 'JOD',
   ...over,
 });

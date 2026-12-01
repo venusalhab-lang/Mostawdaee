@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  applyCustomerDisplayTheme,
   buildCustomerDisplayLines,
   idleCustomerDisplaySnapshot,
   isCustomerDisplayHash,
+  normalizeCustomerDisplayTheme,
   publishCustomerDisplay,
   readCustomerDisplaySnapshot,
 } from '../customerDisplay';
@@ -56,11 +58,30 @@ describe('customerDisplay', () => {
       businessName: 'محل التجربة',
       currency: 'JOD',
       storeKey: 'store-1',
+      theme: 'light',
+      logoUrl: 'data:image/png;base64,abc',
     });
     publishCustomerDisplay(snap);
     const read = readCustomerDisplaySnapshot();
     expect(read?.businessName).toBe('محل التجربة');
     expect(read?.status).toBe('idle');
     expect(read?.v).toBe(1);
+    expect(read?.theme).toBe('light');
+    expect(read?.logoUrl).toBe('data:image/png;base64,abc');
+  });
+
+  it('normalizes theme and can patch a live snapshot', () => {
+    expect(normalizeCustomerDisplayTheme('light')).toBe('light');
+    expect(normalizeCustomerDisplayTheme('nope')).toBe('dark');
+    publishCustomerDisplay(
+      idleCustomerDisplaySnapshot({
+        language: 'en',
+        businessName: 'Shop',
+        currency: 'USD',
+        theme: 'dark',
+      }),
+    );
+    applyCustomerDisplayTheme('light');
+    expect(readCustomerDisplaySnapshot()?.theme).toBe('light');
   });
 });

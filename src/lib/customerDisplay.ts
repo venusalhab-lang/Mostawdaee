@@ -7,6 +7,7 @@ export const CUSTOMER_DISPLAY_CHANNEL = 'mostawdaee-customer-display-v1';
 export const CUSTOMER_DISPLAY_STORAGE_KEY = 'mostawdaee_customer_display_snapshot_v1';
 
 export type CustomerDisplayStatus = 'idle' | 'cart' | 'paid';
+export type CustomerDisplayTheme = 'light' | 'dark';
 
 export type CustomerDisplayLine = {
   key: string;
@@ -32,7 +33,15 @@ export type CustomerDisplaySnapshot = {
   /** Present briefly after a cash sale. */
   changeDue?: number;
   storeKey?: string;
+  /** Customer-facing theme; defaults to dark when omitted (older snapshots). */
+  theme?: CustomerDisplayTheme;
+  /** Merchant logo from Settings; omit/empty falls back to Mostawdaee mark. */
+  logoUrl?: string;
 };
+
+export function normalizeCustomerDisplayTheme(value: unknown): CustomerDisplayTheme {
+  return value === 'light' ? 'light' : 'dark';
+}
 
 export function isCustomerDisplayHash(hash = typeof window !== 'undefined' ? window.location.hash : ''): boolean {
   const path = hash.replace(/^#/, '').split('?')[0].replace(/^\//, '').replace(/\/$/, '');
@@ -140,7 +149,10 @@ export function idleCustomerDisplaySnapshot(partial: {
   businessName: string;
   currency: Currency;
   storeKey?: string;
+  theme?: CustomerDisplayTheme;
+  logoUrl?: string;
 }): CustomerDisplaySnapshot {
+  const logoUrl = typeof partial.logoUrl === 'string' ? partial.logoUrl.trim() : '';
   return {
     v: 1,
     updatedAt: Date.now(),
@@ -155,7 +167,36 @@ export function idleCustomerDisplaySnapshot(partial: {
     taxAmount: 0,
     total: 0,
     storeKey: partial.storeKey,
+    theme: normalizeCustomerDisplayTheme(partial.theme),
+    ...(logoUrl ? { logoUrl } : {}),
   };
+}
+
+/** Live-update theme on an open customer window without clearing cart/paid state. */
+export function applyCustomerDisplayTheme(
+  theme: CustomerDisplayTheme,
+  fallback?: {
+    language: 'ar' | 'en';
+    businessName: string;
+    currency: Currency;
+    storeKey?: string;
+  },
+): void {
+  const nextTheme = normalizeCustomerDisplayTheme(theme);
+  const current = readCustomerDisplaySnapshot();
+  if (current) {
+    publishCustomerDisplay({ ...current, theme: nextTheme, updatedAt: Date.now() });
+    return;
+  }
+  publishCustomerDisplay(
+    idleCustomerDisplaySnapshot({
+      language: fallback?.language || 'ar',
+      businessName: fallback?.businessName || 'مستودعي',
+      currency: fallback?.currency || 'JOD',
+      storeKey: fallback?.storeKey,
+      theme: nextTheme,
+    }),
+  );
 }
 
 /** Prefer the secondary monitor when the Window Management API is available. */

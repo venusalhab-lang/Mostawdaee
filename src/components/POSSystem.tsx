@@ -1245,6 +1245,8 @@ export default function POSSystem({ language }: POSSystemProps) {
   const [customerDisplayEpoch, setCustomerDisplayEpoch] = useState(0);
   const storeKey = workspace?.ownerId || user?.uid || 'local';
   const businessLabel = settings?.businessName?.trim() || (isRtl ? 'مستودعي' : 'Mostawdaee');
+  const customerDisplayTheme = settings?.customerDisplayTheme === 'light' ? 'light' : 'dark';
+  const customerDisplayLogoUrl = settings?.companyLogoUrl?.trim() || undefined;
 
   useEffect(() => {
     if (Date.now() < customerDisplayHoldUntilRef.current) return;
@@ -1256,6 +1258,8 @@ export default function POSSystem({ language }: POSSystemProps) {
           businessName: businessLabel,
           currency: activeCurrency as Currency,
           storeKey,
+          theme: customerDisplayTheme,
+          logoUrl: customerDisplayLogoUrl,
         }),
       );
       return;
@@ -1268,6 +1272,8 @@ export default function POSSystem({ language }: POSSystemProps) {
           businessName: businessLabel,
           currency: activeCurrency as Currency,
           storeKey,
+          theme: customerDisplayTheme,
+          logoUrl: customerDisplayLogoUrl,
         }),
       );
       return;
@@ -1287,6 +1293,8 @@ export default function POSSystem({ language }: POSSystemProps) {
       taxAmount,
       total: grandTotal,
       storeKey,
+      theme: customerDisplayTheme,
+      logoUrl: customerDisplayLogoUrl,
     };
     publishCustomerDisplay(snapshot);
   }, [
@@ -1301,6 +1309,8 @@ export default function POSSystem({ language }: POSSystemProps) {
     businessLabel,
     storeKey,
     isRtl,
+    customerDisplayTheme,
+    customerDisplayLogoUrl,
     customerDisplayEpoch,
   ]);
 
@@ -1564,6 +1574,8 @@ export default function POSSystem({ language }: POSSystemProps) {
           total: grandTotal,
           changeDue: isCashSale ? changeDue : undefined,
           storeKey,
+          theme: customerDisplayTheme,
+          logoUrl: customerDisplayLogoUrl,
         });
         window.setTimeout(() => {
           customerDisplayHoldUntilRef.current = 0;

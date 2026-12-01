@@ -27,6 +27,7 @@ import { exportBackupFile } from '../lib/backupFile';
 import { loadChequesForBackup, loadChequesForRestore } from '../lib/chequesStore';
 import { backupCounts, backupCountsSummary, buildStoreBackup, isLegacyTableBackup, isStoreBackup, restoreStoreBackup, type RestoreMode } from '../lib/storeBackup';
 import { can as roleCan } from '../lib/roles';
+import { applyCustomerDisplayTheme } from '../lib/customerDisplay';
 
 interface Props {
   language: Language;
@@ -91,6 +92,7 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
     exchangeRateUSD_ILS: settings.exchangeRateUSD_ILS ?? 3.70,
     exchangeRateJOD_ILS: settings.exchangeRateJOD_ILS ?? 5.22,
     exchangeRateJOD_USD: settings.exchangeRateJOD_USD ?? 1.41,
+    customerDisplayTheme: settings.customerDisplayTheme === 'light' ? 'light' : 'dark',
   });
   // Only what was edited here is saved: the currency or language may have changed elsewhere since this form opened.
   const openedForm = useRef(formData);
@@ -579,6 +581,56 @@ export default function Settings({ language, onLanguageToggle, settings, onSaveS
                         }}
                         className={`flex items-center justify-center gap-2.5 py-4 px-3 rounded-2xl text-sm font-black border-2 transition-all ${
                           isDarkMode
+                            ? 'border-indigo-600 bg-white text-indigo-600 shadow-sm dark:bg-gray-800'
+                            : 'border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        <Moon size={18} />
+                        {t.darkModeOption}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2 ml-1">
+                      <Monitor size={16} className="text-slate-400" />
+                      <label className="text-sm font-black text-gray-400 uppercase">{t.customerDisplayTheme}</label>
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-semibold leading-relaxed ml-1">
+                      {t.customerDisplayThemeHint}
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, customerDisplayTheme: 'light' });
+                          applyCustomerDisplayTheme('light', {
+                            language: isRtl ? 'ar' : 'en',
+                            businessName: formData.businessName || settings.businessName || 'مستودعي',
+                            currency: formData.currency || settings.currency || 'JOD',
+                          });
+                        }}
+                        className={`flex items-center justify-center gap-2.5 py-4 px-3 rounded-2xl text-sm font-black border-2 transition-all ${
+                          formData.customerDisplayTheme === 'light'
+                            ? 'border-indigo-600 bg-white text-indigo-600 shadow-sm dark:bg-gray-800'
+                            : 'border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
+                        }`}
+                      >
+                        <Sun size={18} />
+                        {t.lightMode}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFormData({ ...formData, customerDisplayTheme: 'dark' });
+                          applyCustomerDisplayTheme('dark', {
+                            language: isRtl ? 'ar' : 'en',
+                            businessName: formData.businessName || settings.businessName || 'مستودعي',
+                            currency: formData.currency || settings.currency || 'JOD',
+                          });
+                        }}
+                        className={`flex items-center justify-center gap-2.5 py-4 px-3 rounded-2xl text-sm font-black border-2 transition-all ${
+                          (formData.customerDisplayTheme || 'dark') === 'dark'
                             ? 'border-indigo-600 bg-white text-indigo-600 shadow-sm dark:bg-gray-800'
                             : 'border-transparent bg-gray-100 text-gray-500 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700'
                         }`}

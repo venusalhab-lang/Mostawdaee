@@ -620,7 +620,7 @@ async function startServer() {
 
     try {
       const decoded = decodePubSubMessageData(req.body?.message?.data);
-      if (!decoded.ok) {
+      if (decoded.ok === false) {
         console.warn("[Play RTDN] ignoring unparseable Pub/Sub data:", decoded.reason);
         // Ack poison payloads so Pub/Sub does not retry forever.
         return res.sendStatus(204);

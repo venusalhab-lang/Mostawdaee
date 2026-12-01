@@ -1214,6 +1214,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             aiVerbosity: 'detailed',
             theme: 'modern',
             darkMode: false,
+            customerDisplayTheme: 'dark',
             currency: 'JOD',
             useManualExchangeRates: false,
             exchangeRateUSD_ILS: 3.70,

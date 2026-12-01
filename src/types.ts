@@ -26,6 +26,8 @@ export interface AppSettings {
   aiVerbosity: 'concise' | 'detailed';
   theme: 'light' | 'soft' | 'modern';
   darkMode: boolean;
+  /** Appearance of the second-monitor customer display (independent of cashier UI). */
+  customerDisplayTheme?: 'light' | 'dark';
   currency: Currency;
   primaryColor?: string;
   fontSize?: number;
