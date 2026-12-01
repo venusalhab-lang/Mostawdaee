@@ -19,6 +19,11 @@ import {
 } from "./src/lib/subscriptionAccess";
 import { PlayTokenState, isEntitled, reconcilePlaySubscription } from "./src/lib/playEntitlement";
 import {
+  classifyPlayDeveloperNotification,
+  decodePubSubMessageData,
+  isRtdnNoOp,
+} from "./src/lib/playRtdn";
+import {
   ASSISTANT_LIMITS,
   buildSystemInstruction,
   sanitizeAssistantAction,
@@ -587,6 +592,7 @@ async function startServer() {
   });
 
   // Google Play Real-time Developer Notifications (Pub/Sub push with an OIDC token).
+  // Endpoint: POST https://www.mostawdaee.com/api/play/rtdn — Pub/Sub must Enable authentication.
   app.post("/api/play/rtdn", async (req, res) => {
     const audience = process.env.PLAY_RTDN_AUDIENCE;
     // Any Google service account can mint a token for any audience, so the sender must be pinned too.
@@ -601,7 +607,11 @@ async function startServer() {
       if (!idToken) return res.sendStatus(401);
       const ticket = await new OAuth2Client().verifyIdToken({ idToken, audience });
       const claims = ticket.getPayload();
-      if (!claims?.email_verified || claims.email !== expectedSender) {
+      if (!claims?.email || claims.email !== expectedSender) {
+        return res.sendStatus(403);
+      }
+      // Service-account OIDC from Pub/Sub normally sets email_verified; refuse unverified emails.
+      if (claims.email_verified === false) {
         return res.sendStatus(403);
       }
     } catch {
@@ -609,18 +619,35 @@ async function startServer() {
     }
 
     try {
-      const raw = Buffer.from(String(req.body?.message?.data || ""), "base64").toString("utf8");
-      const notification = raw ? JSON.parse(raw) : null;
-      if (notification?.packageName && notification.packageName !== PLAY_PACKAGE_NAME) return res.sendStatus(204);
-      const purchaseToken = String(
-        notification?.subscriptionNotification?.purchaseToken
-          || notification?.voidedPurchaseNotification?.purchaseToken
-          || "",
-      );
-      if (!purchaseToken) return res.sendStatus(204);
+      const decoded = decodePubSubMessageData(req.body?.message?.data);
+      if (!decoded.ok) {
+        console.warn("[Play RTDN] ignoring unparseable Pub/Sub data:", decoded.reason);
+        // Ack poison payloads so Pub/Sub does not retry forever.
+        return res.sendStatus(204);
+      }
 
+      const parsed = classifyPlayDeveloperNotification(decoded.json);
+      console.log("[Play RTDN]", {
+        kind: parsed.kind,
+        label: parsed.label,
+        packageName: parsed.packageName,
+        notificationType: parsed.notificationType,
+        hasToken: !!parsed.purchaseToken,
+      });
+
+      // Play Console "Send test notification" has testNotification only — ack and stop.
+      if (isRtdnNoOp(parsed)) {
+        return res.sendStatus(204);
+      }
+
+      if (parsed.packageName && parsed.packageName !== PLAY_PACKAGE_NAME) {
+        return res.sendStatus(204);
+      }
+
+      const purchaseToken = parsed.purchaseToken!;
       const service = getSupabaseServiceClient();
       if (!service) return res.sendStatus(503);
+
       const { data: owner } = await service
         .from("play_purchases")
         .select("user_id")
@@ -646,8 +673,13 @@ async function startServer() {
           }
         }
       }
-      // Unknown token: the app links it on activation, so there is nothing to update yet.
-      if (!userId) return res.sendStatus(204);
+      // Unknown token: the app links it on /api/subscription/activate; nothing to update yet.
+      if (!userId) {
+        console.log("[Play RTDN] token not linked yet — waiting for app activate");
+        return res.sendStatus(204);
+      }
+
+      // Idempotent: always re-read Google for every notification type (purchase/renew/cancel/hold/void).
       await syncPlayEntitlement(service, userId);
       return res.sendStatus(204);
     } catch (error: any) {
